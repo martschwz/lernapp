@@ -66,7 +66,7 @@ export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile
     const keys = new Set(result.wrongItems.map((w) => w.key));
     start(all.filter((c) => keys.has(cardKey(c.card))));
   }} />;
-  if (items) return <Quiz items={items} mode={mode} profileId={profile.id} onDone={(r) => { setItems(null); setResult(r); }} onQuit={(r) => { setItems(null); if (r.right + r.wrong) setResult(r); }} />;
+  if (items) return <Quiz items={items} mode={mode} profileId={profile.id} log={{ subject: lang.name, topic: sel === "due" ? "Fällige Vokabeln" : sel === "all" ? "Alle Vokabeln" : units.find((u) => u.id === sel)?.name ?? "Vokabeln" }} onDone={(r) => { setItems(null); setResult(r); }} onQuit={(r) => { setItems(null); if (r.right + r.wrong) setResult(r); }} />;
 
   return (
     <section className="card grid narrow">

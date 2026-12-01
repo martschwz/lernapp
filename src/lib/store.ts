@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import type { Activity, Card, Language, Profile, Progress, TableName, Tables, Unit } from "./types";
+import type { Activity, Card, Language, LogEntry, Profile, Progress, TableName, Tables, Topic, Unit } from "./types";
 import { dayKey, nextState } from "./srs";
 
 type Data = { [K in TableName]: Tables[K][] };
@@ -15,13 +15,14 @@ export type State = {
   loaded: boolean;
   loadError: string | null;
   schemaOutdated: boolean; // Datenbank-Update (0002_pins.sql) fehlt noch
+  missingTables: TableName[]; // Tabellen aus noch nicht ausgeführten Datenbank-Updates
   data: Data;
   activeProfileId: string | null;
   pending: number;
   online: boolean;
 };
 
-const emptyData = (): Data => ({ family_settings: [], profiles: [], languages: [], units: [], cards: [], progress: [], activity: [] });
+const emptyData = (): Data => ({ learn_log: [], topics: [], family_settings: [], profiles: [], languages: [], units: [], cards: [], progress: [], activity: [] });
 
 let state: State = {
   session: null,
@@ -29,6 +30,7 @@ let state: State = {
   loaded: false,
   loadError: null,
   schemaOutdated: false,
+  missingTables: [],
   data: emptyData(),
   activeProfileId: null,
   pending: 0,
@@ -53,6 +55,8 @@ export function useStore<T>(sel: (s: State) => T): T {
 /* ---------- Schlüssel der Tabellen ---------- */
 const PK: { [K in TableName]: (keyof Tables[K])[] } = {
   family_settings: ["owner"],
+  learn_log: ["id"],
+  topics: ["id"],
   profiles: ["id"],
   languages: ["id"],
   units: ["id"],
@@ -189,7 +193,11 @@ export const newId = () => crypto.randomUUID();
 /* ---------- Laden ---------- */
 const TABLES: TableName[] = ["profiles", "languages", "units", "cards", "progress", "activity"];
 // Tabellen aus späteren Datenbank-Updates: fehlen sie, läuft die App trotzdem weiter
-const OPTIONAL_TABLES: TableName[] = ["family_settings"];
+const OPTIONAL_TABLES: TableName[] = ["family_settings", "learn_log", "topics"];
+/** Welche Datenbank-Datei eine optionale Tabelle anlegt (für den Hinweis im Elternbereich). */
+export const MIGRATION_OF: Partial<Record<TableName, string>> = {
+  family_settings: "0002_pins.sql", learn_log: "0003_lernprotokoll.sql", topics: "0003_lernprotokoll.sql",
+};
 
 async function fetchAll<K extends TableName>(t: K): Promise<Tables[K][]> {
   const out: Tables[K][] = [];
@@ -222,15 +230,15 @@ async function loadAllOnce() {
     const results = await Promise.all(TABLES.map((t) => fetchAll(t)));
     const data = emptyData();
     TABLES.forEach((t, i) => ((data as Record<TableName, unknown[]>)[t] = results[i]));
-    let schemaOutdated = false;
+    const missingTables: TableName[] = [];
     for (const t of OPTIONAL_TABLES) {
       try {
         (data as Record<TableName, unknown[]>)[t] = await fetchAll(t);
       } catch {
-        schemaOutdated = true;
+        missingTables.push(t);
       }
     }
-    set({ schemaOutdated });
+    set({ missingTables, schemaOutdated: missingTables.includes("family_settings") });
     // Noch nicht hochgeladene Änderungen beibehalten
     for (const op of outbox) {
       const list = data[op.t] as unknown as Record<string, unknown>[];
@@ -340,6 +348,12 @@ export function overrideAnswer(profileId: string, itemKey: string | null, before
   if (a) upsert("activity", [{ ...a, correct: a.correct + 1 }]);
 }
 
+/** Eine Lernrunde im Protokoll festhalten (nur wenn die Datenbank schon bereit ist). */
+export function logSession(entry: Omit<LogEntry, "id">) {
+  if (state.missingTables.includes("learn_log")) return;
+  upsert("learn_log", [{ id: newId(), ...entry }]);
+}
+
 /* ---------- Anmeldung ---------- */
 export function initAuth() {
   supabase.auth.getSession().then(({ data }) => {
@@ -370,4 +384,4 @@ async function refreshIfIdle() {
   await loadAll();
 }
 
-export type { Card, Language, Profile, Progress, Unit, Activity };
+export type { Card, Language, Profile, Progress, Unit, Activity, LogEntry, Topic };

@@ -5,7 +5,7 @@ import { progressMap, boxCounts } from "../lib/selectors";
 import { BOX_COLORS, boxLabel, isDue, shuffle } from "../lib/srs";
 import { checkForm, verbKey, VERBS, type Verb } from "../lib/verbs";
 import { canSpeak, speak } from "../lib/speech";
-import { Summary, type QuizItem, type QuizResult } from "../components/Quiz";
+import { logRound, Summary, type QuizItem, type QuizResult } from "../components/Quiz";
 import { Kasten, Seg, SpeakerIcon, Tag, NumberField } from "../components/ui";
 
 type Mode = "past" | "both" | "de";
@@ -87,6 +87,8 @@ function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode
   const refs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const nextRef = useRef<HTMLButtonElement>(null);
   const v = verbs[i];
+  const startedAt = useRef(Date.now());
+  const end = (r: QuizResult) => { logRound(profileId, { subject: "Englisch", topic: "Unregelmäßige Verben" }, startedAt.current, r); onEnd(r); };
 
   useEffect(() => { setBusy(true); return () => { setBusy(false); }; }, []);
   useEffect(() => { if (res) nextRef.current?.focus(); else refs.current[fields[0]]?.focus(); }, [i, res]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,7 +107,7 @@ function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode
     setScore((s) => (ok ? { ...s, right: s.right + 1 } : { ...s, wrong: s.wrong + 1, wrongItems: [...s.wrongItems, item] }));
   }
   function next() {
-    if (i + 1 >= verbs.length) return onEnd(score);
+    if (i + 1 >= verbs.length) return end(score);
     setI(i + 1); setVals({ inf: "", past: "", part: "" }); setRes(null);
   }
   const allOk = res && fields.every((f) => res[f]);
@@ -113,7 +115,7 @@ function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode
   return (
     <div className="quiz">
       <div className="row">
-        <button className="btn ghost sm" onClick={() => onEnd(score)}>✕ Beenden</button>
+        <button className="btn ghost sm" onClick={() => end(score)}>✕ Beenden</button>
         <span className="spacer" />
         <span className="small muted" style={{ fontVariantNumeric: "tabular-nums" }}>{i + 1} / {verbs.length} · ✓ {score.right} · ✗ {score.wrong}</span>
       </div>

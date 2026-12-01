@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { duplicateLanguages, getState, mergeDuplicateLanguages, mergeLanguage, newId, remove, upsert, useStore, type Language, type Profile } from "../lib/store";
+import { MIGRATION_OF, duplicateLanguages, getState, mergeDuplicateLanguages, mergeLanguage, newId, remove, upsert, useStore, type Language, type Profile } from "../lib/store";
 import { supabase } from "../lib/supabase";
 import { dayKey, streak } from "../lib/srs";
 import { TTS_OPTIONS } from "../lib/speech";
@@ -7,12 +7,15 @@ import { Confirm, Seg, Tag, toast } from "../components/ui";
 import { ProfileForm } from "./Profiles";
 import { ensureParent, isParentUnlocked, parentPinHash, setParentPin, unlockParent } from "../lib/pin";
 import { PinSetup } from "../components/PinModal";
+import { MOODS, STATUS } from "./Tracker";
 
 type Tab = "family" | "profiles" | "languages" | "account";
 
 export function Settings() {
   const [tab, setTab] = useState<Tab>("family");
   const schemaOutdated = useStore((s) => s.schemaOutdated);
+  const missingTables = useStore((s) => s.missingTables);
+  const missingFiles = [...new Set(missingTables.map((t) => MIGRATION_OF[t]).filter(Boolean) as string[])].sort();
   const hasPin = useStore(() => !!parentPinHash());
   const [unlocked, setUnlocked] = useState(isParentUnlocked());
 
@@ -40,10 +43,10 @@ export function Settings() {
   }
   return (
     <div className="grid narrow">
-      {schemaOutdated && (
+      {missingFiles.length > 0 && (
         <div className="notice err">
-          Für die PINs fehlt noch ein Datenbank-Update: Öffne in Supabase den SQL Editor, füge den Inhalt von
-          {" "}<code>supabase/migrations/0002_pins.sql</code> ein und klicke auf „Run“. Danach die App neu laden.
+          Es fehlt noch ein Datenbank-Update: Öffne in Supabase den SQL Editor, füge nacheinander den Inhalt von
+          {" "}{missingFiles.map((f, i) => <span key={f}>{i ? " und " : ""}<code>supabase/migrations/{f}</code></span>)} ein und klicke jeweils auf „Run“. Danach die App neu laden.
         </div>
       )}
       <Seg value={tab} options={[["family", "Übersicht"], ["profiles", "Profile"], ["languages", "Sprachen"], ["account", "Konto"]]} onChange={setTab} />
@@ -57,32 +60,125 @@ export function Settings() {
 
 function Family() {
   const s = useStore((x) => x);
-  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
-  const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const [range, setRange] = useState<"7" | "28">("7");
   return (
     <>
-      {s.data.profiles.map((p) => {
-        const acts = s.data.activity.filter((a) => a.profile_id === p.id);
-        const byDay = new Map(acts.map((a) => [a.day, a]));
-        const week = days.map((d) => byDay.get(dayKey(d)));
-        const max = Math.max(1, ...week.map((a) => a?.answers ?? 0));
-        const weekAnswers = week.reduce((n, a) => n + (a?.answers ?? 0), 0);
-        const weekCorrect = week.reduce((n, a) => n + (a?.correct ?? 0), 0);
-        const prog = s.data.progress.filter((x) => x.profile_id === p.id);
-        const weak = [...prog].filter((x) => x.wrong_count >= 2).sort((a, b) => b.wrong_count - a.wrong_count).slice(0, 5);
-        return (
-          <section className="card grid" key={p.id}>
-            <div className="row"><span className="avatar">{p.avatar}</span><h3>{p.name}</h3><span className="spacer" />
-              <span className="chip">{((n) => (n === 1 ? "1 Tag" : `${n} Tage`))(streak(new Set(acts.filter((a) => a.answers > 0).map((a) => a.day))))} am Stück</span></div>
-            <div className="bars7" aria-label="Abfragen der letzten 7 Tage">
-              {week.map((a, i) => <div key={i}><span className="small" style={{ fontSize: ".7rem" }}>{a?.answers ?? 0}</span><i style={{ height: `${((a?.answers ?? 0) / max) * 70}%` }} /><span>{wd[days[i].getDay()]}</span></div>)}
-            </div>
-            <div className="small muted">Diese Woche: {weekAnswers} Abfragen, {weekAnswers ? Math.round((weekCorrect / weekAnswers) * 100) : 0} % richtig · {prog.filter((x) => x.box >= 5).length} Aufgaben sitzen sicher</div>
-            {weak.length > 0 && <div className="small">Fällt schwer: {weak.map((w) => label(w.item_key)).join(", ")}</div>}
-          </section>
-        );
-      })}
+      <Seg value={range} options={[["7", "Letzte 7 Tage"], ["28", "Letzte 4 Wochen"]]} onChange={setRange} />
+      {s.data.profiles.map((p) => <ChildReport key={p.id} profile={p} days={Number(range)} />)}
     </>
+  );
+}
+
+const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const fmtMin = (sec: number) => { if (sec > 0 && sec < 60) return "< 1 min"; const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+
+function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }) {
+  const s = useStore((x) => x);
+  const [showAll, setShowAll] = useState(false);
+  const since = new Date(); since.setHours(0, 0, 0, 0); since.setDate(since.getDate() - (n - 1));
+  const acts = s.data.activity.filter((a) => a.profile_id === p.id);
+  const log = s.data.learn_log.filter((e) => e.profile_id === p.id).sort((a, b) => b.started_at.localeCompare(a.started_at));
+  const inRange = log.filter((e) => new Date(e.started_at) >= since);
+  const seconds = inRange.reduce((x, e) => x + e.seconds, 0);
+  const answered = inRange.reduce((x, e) => x + e.right_count + e.wrong_count, 0);
+  const right = inRange.reduce((x, e) => x + e.right_count, 0);
+  // Ohne Lernprotokoll (altes Datenbank-Update) auf die Tagesstatistik zurückfallen
+  const actIn = acts.filter((a) => new Date(a.day) >= since);
+  const answers = log.length ? answered : actIn.reduce((x, a) => x + a.answers, 0);
+  const correct = log.length ? right : actIn.reduce((x, a) => x + a.correct, 0);
+
+  const dayList = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 6 + i); return d; });
+  const perDay = dayList.map((d) => {
+    const k = dayKey(d);
+    return log.length
+      ? Math.round(log.filter((e) => dayKey(new Date(e.started_at)) === k).reduce((x, e) => x + e.seconds, 0) / 60)
+      : acts.find((a) => a.day === k)?.answers ?? 0;
+  });
+  const maxDay = Math.max(1, ...perDay);
+  const bySubject = [...inRange.reduce((m, e) => m.set(e.subject, (m.get(e.subject) ?? 0) + e.seconds), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+  const maxSub = Math.max(1, ...bySubject.map(([, v]) => v));
+  const prog = s.data.progress.filter((x) => x.profile_id === p.id);
+  const weak = [...prog].filter((x) => x.wrong_count >= 2).sort((a, b) => b.wrong_count - a.wrong_count).slice(0, 6);
+  const topics = s.data.topics.filter((t) => t.profile_id === p.id).sort((a, b) => a.position - b.position);
+  const chapters = [...new Set(topics.map((t) => t.chapter))];
+  const current = topics.filter((t) => t.status === 1);
+  const st = streak(new Set(acts.filter((a) => a.answers > 0).map((a) => a.day).concat(log.map((e) => dayKey(new Date(e.started_at))))));
+
+  return (
+    <section className="card grid">
+      <div className="row"><span className="avatar">{p.avatar}</span><h3>{p.name}</h3><span className="spacer" />
+        <span className="chip">{st === 1 ? "1 Tag" : `${st} Tage`} am Stück</span></div>
+
+      <div className="stats">
+        {log.length > 0 && <div className="stat"><b>{fmtMin(seconds)}</b><span>Lernzeit</span></div>}
+        {log.length > 0 && <div className="stat"><b>{inRange.length}</b><span>Runden & Einträge</span></div>}
+        <div className="stat"><b>{answers}</b><span>Aufgaben</span></div>
+        <div className="stat"><b>{answers ? Math.round((correct / answers) * 100) : 0} %</b><span>richtig</span></div>
+      </div>
+
+      <div className="grid" style={{ gap: 4 }}>
+        <span className="small muted" style={{ fontWeight: 700 }}>{log.length ? "Minuten pro Tag" : "Abfragen pro Tag"} (letzte 7 Tage)</span>
+        <div className="bars7">
+          {perDay.map((v, i) => <div key={i}><span className="small" style={{ fontSize: ".7rem" }}>{v}</span><i style={{ height: `${(v / maxDay) * 70}%` }} /><span>{WD[dayList[i].getDay()]}</span></div>)}
+        </div>
+      </div>
+
+      {bySubject.length > 0 && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Lernzeit nach Fach</span>
+          {bySubject.map(([sub, sec]) => (
+            <div key={sub} className="row" style={{ flexWrap: "nowrap" }}>
+              <span className="small" style={{ width: 90, flexShrink: 0 }}>{sub}</span>
+              <span style={{ flex: 1, height: 10, borderRadius: 99, background: "var(--surface-2)", overflow: "hidden" }}>
+                <i style={{ display: "block", height: "100%", width: `${(sec / maxSub) * 100}%`, background: "var(--accent)" }} />
+              </span>
+              <span className="small" style={{ width: 70, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMin(sec)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {chapters.length > 0 && (
+        <div className="grid" style={{ gap: 4 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Mathe-Kapitel</span>
+          {chapters.map((c) => {
+            const ts = topics.filter((t) => t.chapter === c);
+            return (
+              <div key={c} className="row small" style={{ flexWrap: "nowrap" }}>
+                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c}</span>
+                <span aria-label={`${ts.filter((t) => t.status === 2).length} von ${ts.length} sitzen`} style={{ display: "inline-flex", gap: 2 }}>
+                  {ts.map((t) => <i key={t.id} title={`${t.name}: ${STATUS[t.status].label}`} style={{ width: 10, height: 10, borderRadius: 2, background: STATUS[t.status].ink, opacity: t.status ? 1 : 0.25 }} />)}
+                </span>
+              </div>
+            );
+          })}
+          {current.length > 0 && <span className="small">Wird gerade geübt: {current.map((t) => t.name.replace(/^\d+ /, "")).join(", ")}</span>}
+        </div>
+      )}
+
+      {weak.length > 0 && <div className="small">Fällt schwer: {weak.map((w) => label(w.item_key)).join(", ")}</div>}
+
+      {log.length > 0 && (
+        <div className="grid" style={{ gap: 4 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Lernprotokoll</span>
+          <div className="tbl"><table><tbody>
+            {(showAll ? log.slice(0, 200) : log.slice(0, 8)).map((e) => (
+              <tr key={e.id}>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{WD[new Date(e.started_at).getDay()]} {new Date(e.started_at).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })}</td>
+                <td className="small"><b>{e.subject}</b> · {e.topic}{e.kind === "heft" ? " (Heft)" : ""}
+                  {e.note ? <div className="muted">{e.note}</div> : null}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{fmtMin(e.seconds)}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>
+                  {e.right_count + e.wrong_count > 0 ? `${e.right_count}/${e.right_count + e.wrong_count}` : ""}
+                  {e.mood ? ` ${MOODS.find(([k]) => k === e.mood)?.[1].split(" ")[0] ?? ""}` : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody></table></div>
+          {log.length > 8 && <div><button className="btn sm ghost" onClick={() => setShowAll(!showAll)}>{showAll ? "Weniger anzeigen" : `Alle ${log.length} anzeigen`}</button></div>}
+        </div>
+      )}
+    </section>
   );
 }
 function label(key: string): string {

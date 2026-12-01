@@ -163,3 +163,6 @@ details.unit .body { padding: 0 16px 16px; display: grid; gap: 10px; }
 .pindots i.on { background: var(--ink); border-color: var(--ink); }
 .shake { animation: shake 0.35s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+
+/* Inhalte in Rastern dürfen schmaler werden als ihr Inhalt (verhindert seitliches Überlaufen auf dem Handy) */
+.grid > * { min-width: 0; }

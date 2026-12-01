@@ -1,7 +1,7 @@
 // Gemeinsame Abfrage für Vokabeln und Mathe: Eintippen, Auswahl, Karteikarte oder Zahlenblock.
 import { useEffect, useRef, useState } from "react";
 import { checkAnswer, type CheckResult } from "../lib/check";
-import { getState, overrideAnswer, recordAnswer, setBusy, type Progress } from "../lib/store";
+import { getState, logSession, overrideAnswer, recordAnswer, setBusy, type Progress } from "../lib/store";
 import { BOX_COLORS, boxLabel } from "../lib/srs";
 import { canSpeak, speak } from "../lib/speech";
 import { SpeakerIcon, Tag } from "./ui";
@@ -27,10 +27,25 @@ export type QuizItem = {
 export type QuizMode = "type" | "mc" | "card" | "numpad";
 export type QuizResult = { right: number; wrong: number; wrongItems: QuizItem[] };
 
-export function Quiz({ items, mode, profileId, onDone, onQuit }: {
+export type LogAs = { subject: string; topic: string };
+
+/** Hält eine beendete Runde im Lernprotokoll fest (Dauer wird auf 60 min begrenzt). */
+export function logRound(profileId: string, log: LogAs | undefined, startedAt: number, r: QuizResult) {
+  if (!log || r.right + r.wrong === 0) return;
+  logSession({
+    profile_id: profileId, started_at: new Date(startedAt).toISOString(),
+    seconds: Math.min(3600, Math.round((Date.now() - startedAt) / 1000)),
+    subject: log.subject, topic: log.topic, kind: "app",
+    right_count: r.right, wrong_count: r.wrong, mood: "", note: "",
+  });
+}
+
+export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
   items: QuizItem[]; mode: QuizMode; profileId: string;
   onDone: (r: QuizResult) => void; onQuit: (r: QuizResult) => void;
+  log?: LogAs;
 }) {
+  const startedAt = useRef(Date.now());
   const [i, setI] = useState(0);
   const [given, setGiven] = useState("");
   const [result, setResult] = useState<CheckResult | null>(null);
@@ -68,7 +83,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit }: {
     else grade(g, checkAnswer(g, item.answer, item.lenient));
   }
   function next(sc = score) {
-    if (i + 1 >= items.length) { onDone(sc); return; }
+    if (i + 1 >= items.length) { logRound(profileId, log, startedAt.current, sc); onDone(sc); return; }
     setI(i + 1); setGiven(""); setResult(null); setFlipped(false);
   }
   function override() {
@@ -98,7 +113,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit }: {
   return (
     <div className="quiz">
       <div className="row">
-        <button className="btn ghost sm" onClick={() => onQuit(score)}>✕ Beenden</button>
+        <button className="btn ghost sm" onClick={() => { logRound(profileId, log, startedAt.current, score); onQuit(score); }}>✕ Beenden</button>
         <span className="spacer" />
         <span className="small muted" style={{ fontVariantNumeric: "tabular-nums" }}>{i + 1} / {items.length} · ✓ {score.right} · ✗ {score.wrong}</span>
       </div>

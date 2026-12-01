@@ -20,6 +20,7 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
   const mathDue = mathStarted.reduce((n, x) => n + x.keys.filter((k) => pm.has(k) && isDue(pm.get(k))).length, 0);
   const sure = [...pm.values()].filter((p) => p.box >= 5).length;
   const goal = profile.daily_goal || 20;
+  const todayMin = Math.round(s.data.learn_log.filter((e) => e.profile_id === profile.id && dayKey(new Date(e.started_at)) === dayKey()).reduce((n, e) => n + e.seconds, 0) / 60);
 
   return (
     <div className="grid">
@@ -30,7 +31,7 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
             {vocabDue + mathDue > 0 ? <>Heute sind <b>{vocabDue + mathDue} Aufgaben</b> fällig.</> : today >= goal ? "Tagesziel geschafft. Super!" : "Alles wiederholt. Du kannst Neues lernen."}
           </p>
           <div className="goal" aria-label="Tagesziel"><i style={{ width: `${Math.min(100, (today / goal) * 100)}%` }} /></div>
-          <div className="small muted" style={{ marginTop: 4 }}>Tagesziel: {today} von {goal}</div>
+          <div className="small muted" style={{ marginTop: 4 }}>Tagesziel: {today} von {goal}{todayMin ? ` · heute ${todayMin} min gelernt` : ""}</div>
         </div>
         <div className="stats">
           <div className="stat"><b>{st}</b><span>{st === 1 ? "Tag" : "Tage"} am Stück</span></div>

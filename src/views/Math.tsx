@@ -6,6 +6,7 @@ import { allKeys, CORE_ROWS, itemFromKey, plusMinusItem, ROWS, TOPICS, type Math
 import { Quiz, Summary, type QuizItem, type QuizResult } from "../components/Quiz";
 import { Kasten, Seg, NumberField } from "../components/ui";
 import { boxCounts } from "../lib/selectors";
+import { Tracker } from "./Tracker";
 
 export function MathTrainer({ profile, onHome }: { profile: Profile; onHome: () => void }) {
   const s = useStore((x) => x);
@@ -16,6 +17,7 @@ export function MathTrainer({ profile, onHome }: { profile: Profile; onHome: () 
   const [size, setSize] = useState(kid ? 10 : 20);
   const [items, setItems] = useState<QuizItem[] | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
+  const [part, setPart] = useState<"train" | "book">("train");
   const pm = progressMap(s, profile.id);
   const t = TOPICS.find((x) => x.id === topic)!;
   const hasRows = topic === "mul" || topic === "div";
@@ -43,12 +45,15 @@ export function MathTrainer({ profile, onHome }: { profile: Profile; onHome: () 
   });
 
   if (result) return <Summary result={result} onHome={onHome} onRetry={topic === "plusminus" ? undefined : () => start(result.wrongItems.map((w) => w.key!).filter(Boolean))} />;
-  if (items) return <Quiz items={items} mode="numpad" profileId={profile.id} onDone={(r) => { setItems(null); setResult(r); }} onQuit={(r) => { setItems(null); if (r.right + r.wrong) setResult(r); }} />;
+  if (items) return <Quiz items={items} mode="numpad" profileId={profile.id} log={{ subject: "Mathe", topic: t.name }} onDone={(r) => { setItems(null); setResult(r); }} onQuit={(r) => { setItems(null); if (r.right + r.wrong) setResult(r); }} />;
 
   const keys = topic === "plusminus" ? [] : allKeys(topic, hasRows ? rows : undefined);
   const dueN = keys.filter((k) => pm.has(k) && isDue(pm.get(k))).length;
+  const partSwitch = <Seg value={part} options={[["train", "Rechnen üben"], ["book", "Kapitel im Buch"]]} onChange={setPart} />;
+  if (part === "book") return <div className="grid narrow">{partSwitch}<Tracker profile={profile} /></div>;
   return (
     <div className="grid narrow">
+      {partSwitch}
       <section className="card grid">
         <h2>Mathe üben</h2>
         <Seg value={topic} options={topics.map((x) => [x.id, x.name])} onChange={(v) => setTopic(v)} />

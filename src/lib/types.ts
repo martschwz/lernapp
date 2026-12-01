@@ -61,7 +61,37 @@ export type FamilySettings = {
   parent_pin_hash: string | null;
 };
 
+export type LogEntry = {
+  id: string;
+  profile_id: string;
+  started_at: string;
+  seconds: number;
+  subject: string;
+  topic: string;
+  topic_id?: string | null;
+  kind: "app" | "heft";
+  right_count: number;
+  wrong_count: number;
+  mood: string; // "gut" | "mittel" | "schwer" | ""
+  note: string;
+};
+
+export type Topic = {
+  id: string;
+  profile_id: string;
+  subject: string;
+  book: string;
+  chapter: string;
+  name: string;
+  page?: number | null;
+  position: number;
+  status: number; // 0 noch nicht dran, 1 wird geübt, 2 sitzt
+  note: string;
+};
+
 export type Tables = {
+  learn_log: LogEntry;
+  topics: Topic;
   family_settings: FamilySettings;
   profiles: Profile;
   languages: Language;
