@@ -166,3 +166,29 @@ details.unit .body { padding: 0 16px 16px; display: grid; gap: 10px; }
 
 /* Inhalte in Rastern dürfen schmaler werden als ihr Inhalt (verhindert seitliches Überlaufen auf dem Handy) */
 .grid > * { min-width: 0; }
+
+/* Brüche */
+.mathtext { display: inline-flex; align-items: center; gap: 0.25em; flex-wrap: wrap; justify-content: center; white-space: pre; }
+.fracwrap { display: inline-flex; align-items: center; gap: 0.12em; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: 0.82em; vertical-align: middle; }
+.frac > span { padding: 0 0.15em; }
+.frac > span:first-child { border-bottom: 0.08em solid currentColor; }
+.mathtext.big .frac { font-size: 0.75em; }
+.typechips { display: flex; flex-wrap: wrap; gap: 6px; }
+.typechips button { border: 2px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+.typechips button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.cmpbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 360px; margin: 0 auto; width: 100%; }
+.cmpbtns button { min-height: 72px; font-size: 2rem; font-weight: 800; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; }
+.cmpbtns button.right { border-color: var(--good); background: var(--good-bg); }
+.cmpbtns button.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.fracin { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.fracin input { width: 5.5em; text-align: center; font-size: 1.3rem; padding: 8px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); }
+.fracin input::placeholder { font-size: 0.8rem; }
+.fracin .whole { width: 4.5em; }
+.fracbox { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.fracbox > i { display: block; width: 100%; height: 3px; border-radius: 2px; background: var(--ink); }
+.fixedden { font-size: 1.3rem; font-weight: 800; padding: 6px; }
+.signbtn { width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); font-size: 1.5rem; font-weight: 800; cursor: pointer; color: var(--muted); }
+.signbtn.on { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.steps { display: grid; gap: 4px; color: var(--ink); background: var(--surface); border-radius: 10px; padding: 8px 10px; justify-items: start; }
+.steps .mathtext { justify-content: flex-start; }

@@ -311,7 +311,13 @@ function seedLanguages() {
 
 /* ---------- Lernen ---------- */
 export function recordAnswer(profileId: string, itemKey: string | null, correct: boolean) {
-  if (itemKey) {
+  if (itemKey) gradeItem(profileId, itemKey, correct);
+  countAnswer(profileId, correct);
+}
+
+/** Nur den Karteikasten eines Lernelements weiterschalten (ohne Tagesstatistik). */
+export function gradeItem(profileId: string, itemKey: string, correct: boolean, counts?: { right: number; wrong: number }) {
+  {
     const old = state.data.progress.find((p) => p.profile_id === profileId && p.item_key === itemKey);
     const n = nextState(old?.box ?? 0, correct);
     const row: Progress = {
@@ -319,11 +325,15 @@ export function recordAnswer(profileId: string, itemKey: string | null, correct:
       item_key: itemKey,
       box: n.box,
       due: n.due,
-      right_count: (old?.right_count ?? 0) + (correct ? 1 : 0),
-      wrong_count: (old?.wrong_count ?? 0) + (correct ? 0 : 1),
+      right_count: (old?.right_count ?? 0) + (counts ? counts.right : correct ? 1 : 0),
+      wrong_count: (old?.wrong_count ?? 0) + (counts ? counts.wrong : correct ? 0 : 1),
     };
     upsert("progress", [row]);
   }
+}
+
+/** Eine Antwort in der Tagesstatistik zählen. */
+export function countAnswer(profileId: string, correct: boolean) {
   const day = dayKey();
   const a = state.data.activity.find((x) => x.profile_id === profileId && x.day === day);
   const act: Activity = { profile_id: profileId, day, answers: (a?.answers ?? 0) + 1, correct: (a?.correct ?? 0) + (correct ? 1 : 0) };

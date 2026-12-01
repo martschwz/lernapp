@@ -8,6 +8,7 @@ import { ProfileForm } from "./Profiles";
 import { ensureParent, isParentUnlocked, parentPinHash, setParentPin, unlockParent } from "../lib/pin";
 import { PinSetup } from "../components/PinModal";
 import { MOODS, STATUS } from "./Tracker";
+import { fracLabel } from "./Fractions";
 
 type Tab = "family" | "profiles" | "languages" | "account";
 
@@ -188,6 +189,8 @@ function label(key: string): string {
   if (t === "div") return `${Number(a) * Number(b)}:${a}`;
   if (t === "big") return `${a}·${b}`;
   if (t === "sq") return `${a}²`;
+  if (t === "irr") return a;
+  if (t === "frac") return fracLabel(key);
   return key;
 }
 

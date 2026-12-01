@@ -7,6 +7,7 @@ import { Quiz, Summary, type QuizItem, type QuizResult } from "../components/Qui
 import { Kasten, Seg, NumberField } from "../components/ui";
 import { boxCounts } from "../lib/selectors";
 import { Tracker } from "./Tracker";
+import { FractionTrainer } from "./Fractions";
 
 export function MathTrainer({ profile, onHome }: { profile: Profile; onHome: () => void }) {
   const s = useStore((x) => x);
@@ -17,7 +18,8 @@ export function MathTrainer({ profile, onHome }: { profile: Profile; onHome: () 
   const [size, setSize] = useState(kid ? 10 : 20);
   const [items, setItems] = useState<QuizItem[] | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
-  const [part, setPart] = useState<"train" | "book">("train");
+  const withFrac = profile.grade === 0 || profile.grade >= 5;
+  const [part, setPart] = useState<"train" | "frac" | "book">(profile.grade >= 6 ? "frac" : "train");
   const pm = progressMap(s, profile.id);
   const t = TOPICS.find((x) => x.id === topic)!;
   const hasRows = topic === "mul" || topic === "div";
@@ -49,8 +51,10 @@ export function MathTrainer({ profile, onHome }: { profile: Profile; onHome: () 
 
   const keys = topic === "plusminus" ? [] : allKeys(topic, hasRows ? rows : undefined);
   const dueN = keys.filter((k) => pm.has(k) && isDue(pm.get(k))).length;
-  const partSwitch = <Seg value={part} options={[["train", "Rechnen üben"], ["book", "Kapitel im Buch"]]} onChange={setPart} />;
+  const partSwitch = <Seg value={part} onChange={setPart}
+    options={[["train", "1×1 & Kopfrechnen"], ...(withFrac ? [["frac", "Brüche & Dezimalzahlen"]] as ["frac", string][] : []), ["book", "Kapitel im Buch"]]} />;
   if (part === "book") return <div className="grid narrow">{partSwitch}<Tracker profile={profile} /></div>;
+  if (part === "frac") return <div className="grid narrow"><FractionTrainer profile={profile} onHome={onHome} header={partSwitch} /></div>;
   return (
     <div className="grid narrow">
       {partSwitch}
