@@ -1,6 +1,6 @@
 // Trainer für unregelmäßige englische Verben (Karteikasten wie bei den Vokabeln).
 import { useEffect, useRef, useState } from "react";
-import { getState, recordAnswer, setBusy, useStore, type Profile } from "../lib/store";
+import { getState, recordAnswer, setBusy, useStore, type LogItem, type Profile } from "../lib/store";
 import { progressMap, boxCounts } from "../lib/selectors";
 import { BOX_COLORS, boxLabel, isDue, shuffle } from "../lib/srs";
 import { checkForm, verbKey, VERBS, type Verb } from "../lib/verbs";
@@ -88,7 +88,8 @@ function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode
   const nextRef = useRef<HTMLButtonElement>(null);
   const v = verbs[i];
   const startedAt = useRef(Date.now());
-  const end = (r: QuizResult) => { logRound(profileId, { subject: "Englisch", topic: "Unregelmäßige Verben" }, startedAt.current, r); onEnd(r); };
+  const asked = useRef<LogItem[]>([]);
+  const end = (r: QuizResult) => { logRound(profileId, { subject: "Englisch", topic: "Unregelmäßige Verben" }, startedAt.current, r, asked.current); onEnd(r); };
 
   useEffect(() => { setBusy(true); return () => { setBusy(false); }; }, []);
   useEffect(() => { if (res) nextRef.current?.focus(); else refs.current[fields[0]]?.focus(); }, [i, res]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,6 +103,7 @@ function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode
     const r = Object.fromEntries(fields.map((f) => [f, f === "inf" ? checkForm(vals.inf, v.inf) : checkForm(vals[f], expected[f])])) as Record<Field, boolean>;
     const ok = fields.every((f) => r[f]);
     recordAnswer(profileId, key, ok);
+    asked.current.push({ q: mode === "de" ? v.de : v.inf, a: fields.map((f) => shown(expected[f])).join(" – "), g: fields.map((f) => vals[f].trim() || "–").join(" – "), ok });
     setRes(r);
     const item: QuizItem = { key, prompt: mode === "de" ? v.de : v.inf, answer: fields.map((f) => shown(expected[f])).join(" – "), from: "", to: "" };
     setScore((s) => (ok ? { ...s, right: s.right + 1 } : { ...s, wrong: s.wrong + 1, wrongItems: [...s.wrongItems, item] }));

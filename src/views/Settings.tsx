@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MIGRATION_OF, duplicateLanguages, getState, mergeDuplicateLanguages, mergeLanguage, newId, remove, upsert, useStore, type Language, type Profile } from "../lib/store";
+import { discardFailed, duplicateLanguages, retryFailed, getState, mergeDuplicateLanguages, mergeLanguage, newId, remove, upsert, useStore, type Language, type Profile } from "../lib/store";
 import { supabase } from "../lib/supabase";
 import { dayKey, streak } from "../lib/srs";
 import { TTS_OPTIONS } from "../lib/speech";
@@ -9,14 +9,14 @@ import { ensureParent, isParentUnlocked, parentPinHash, setParentPin, unlockPare
 import { PinSetup } from "../components/PinModal";
 import { MOODS, STATUS } from "./Tracker";
 import { fracLabel } from "./Fractions";
+import { plain } from "../lib/fractions";
 
 type Tab = "family" | "profiles" | "languages" | "account";
 
 export function Settings() {
   const [tab, setTab] = useState<Tab>("family");
   const schemaOutdated = useStore((s) => s.schemaOutdated);
-  const missingTables = useStore((s) => s.missingTables);
-  const missingFiles = [...new Set(missingTables.map((t) => MIGRATION_OF[t]).filter(Boolean) as string[])].sort();
+  const missingFiles = useStore((s) => s.missingFiles);
   const hasPin = useStore(() => !!parentPinHash());
   const [unlocked, setUnlocked] = useState(isParentUnlocked());
 
@@ -76,6 +76,8 @@ const fmtMin = (sec: number) => { if (sec > 0 && sec < 60) return "< 1 min"; con
 function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }) {
   const s = useStore((x) => x);
   const [showAll, setShowAll] = useState(false);
+  const [day, setDay] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const since = new Date(); since.setHours(0, 0, 0, 0); since.setDate(since.getDate() - (n - 1));
   const acts = s.data.activity.filter((a) => a.profile_id === p.id);
   const log = s.data.learn_log.filter((e) => e.profile_id === p.id).sort((a, b) => b.started_at.localeCompare(a.started_at));
@@ -120,8 +122,17 @@ function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }
       <div className="grid" style={{ gap: 4 }}>
         <span className="small muted" style={{ fontWeight: 700 }}>{log.length ? "Minuten pro Tag" : "Abfragen pro Tag"} (letzte 7 Tage)</span>
         <div className="bars7">
-          {perDay.map((v, i) => <div key={i}><span className="small" style={{ fontSize: ".7rem" }}>{v}</span><i style={{ height: `${(v / maxDay) * 70}%` }} /><span>{WD[dayList[i].getDay()]}</span></div>)}
+          {perDay.map((v, i) => {
+            const k = dayKey(dayList[i]);
+            return (
+              <button key={i} type="button" className={`barbtn${day === k ? " on" : ""}`} disabled={!log.length}
+                aria-pressed={day === k} aria-label={`${WD[dayList[i].getDay()]}: ${v}`} onClick={() => { setDay(day === k ? null : k); setShowAll(true); }}>
+                <span className="small" style={{ fontSize: ".7rem" }}>{v}</span><i style={{ height: `${(v / maxDay) * 70}%` }} /><span>{WD[dayList[i].getDay()]}</span>
+              </button>
+            );
+          })}
         </div>
+        {log.length > 0 && <span className="small muted">Tipp: Tag antippen, um nur diesen Tag im Lernprotokoll zu sehen.</span>}
       </div>
 
       {bySubject.length > 0 && (
@@ -159,26 +170,56 @@ function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }
 
       {weak.length > 0 && <div className="small">Fällt schwer: {weak.map((w) => label(w.item_key)).join(", ")}</div>}
 
-      {log.length > 0 && (
-        <div className="grid" style={{ gap: 4 }}>
-          <span className="small muted" style={{ fontWeight: 700 }}>Lernprotokoll</span>
-          <div className="tbl"><table><tbody>
-            {(showAll ? log.slice(0, 200) : log.slice(0, 8)).map((e) => (
-              <tr key={e.id}>
-                <td className="small" style={{ whiteSpace: "nowrap" }}>{WD[new Date(e.started_at).getDay()]} {new Date(e.started_at).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })}</td>
-                <td className="small"><b>{e.subject}</b> · {e.topic}{e.kind === "heft" ? " (Heft)" : ""}
-                  {e.note ? <div className="muted">{e.note}</div> : null}</td>
-                <td className="small" style={{ whiteSpace: "nowrap" }}>{fmtMin(e.seconds)}</td>
-                <td className="small" style={{ whiteSpace: "nowrap" }}>
-                  {e.right_count + e.wrong_count > 0 ? `${e.right_count}/${e.right_count + e.wrong_count}` : ""}
-                  {e.mood ? ` ${MOODS.find(([k]) => k === e.mood)?.[1].split(" ")[0] ?? ""}` : ""}
-                </td>
-              </tr>
-            ))}
-          </tbody></table></div>
-          {log.length > 8 && <div><button className="btn sm ghost" onClick={() => setShowAll(!showAll)}>{showAll ? "Weniger anzeigen" : `Alle ${log.length} anzeigen`}</button></div>}
-        </div>
-      )}
+      {log.length > 0 && (() => {
+        const shown = (day ? log.filter((e) => dayKey(new Date(e.started_at)) === day) : log).slice(0, showAll || day ? 200 : 8);
+        return (
+          <div className="grid" style={{ gap: 4 }}>
+            <div className="row">
+              <span className="small muted" style={{ fontWeight: 700 }}>Lernprotokoll{day ? ` vom ${new Date(day).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "numeric" })}` : ""}</span>
+              {day && <button className="btn sm ghost" onClick={() => setDay(null)}>alle Tage</button>}
+            </div>
+            {!shown.length && <span className="small muted">An diesem Tag wurde nichts eingetragen.</span>}
+            <div className="logrows">
+              {shown.map((e) => {
+                const items = e.items ?? [];
+                const isOpen = open === e.id;
+                return (
+                  <div key={e.id} className="logrow">
+                    <button type="button" className="loghead" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen} disabled={!items.length && !e.note}>
+                      <span className="small" style={{ whiteSpace: "nowrap" }}>{WD[new Date(e.started_at).getDay()]} {new Date(e.started_at).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })} · {new Date(e.started_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span>
+                      <span className="small" style={{ flex: 1, minWidth: 0 }}><b>{e.subject}</b> · {e.topic}{e.kind === "heft" ? " (Heft)" : ""}</span>
+                      <span className="small" style={{ whiteSpace: "nowrap" }}>{fmtMin(e.seconds)}</span>
+                      <span className="small" style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
+                        {e.right_count + e.wrong_count > 0 ? `${e.right_count}/${e.right_count + e.wrong_count}` : ""}
+                        {e.mood ? ` ${MOODS.find(([k]) => k === e.mood)?.[1].split(" ")[0] ?? ""}` : ""}
+                      </span>
+                      {(items.length > 0 || e.note) && <span aria-hidden="true" className="small muted">{isOpen ? "▲" : "▼"}</span>}
+                    </button>
+                    {isOpen && (
+                      <div className="logitems">
+                        {e.note && <div className="small muted">{e.note}</div>}
+                        {items.map((it, k) => (
+                          <div key={k} className={`logitem ${it.ok ? "ok" : "no"}`}>
+                            <span aria-label={it.ok ? "richtig" : "falsch"}>{it.ok ? "✓" : "✗"}</span>
+                            <span style={{ minWidth: 0 }}>
+                              <b>{plain(it.q)}</b> → {plain(it.a)}
+                              {!it.ok && <span className="muted"> · Antwort: {it.g ? plain(it.g) : "keine"}</span>}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {!day && log.length > 8 && <div><button className="btn sm ghost" onClick={() => setShowAll(!showAll)}>{showAll ? "Weniger anzeigen" : `Alle ${log.length} anzeigen`}</button></div>}
+            {log.some((e) => e.kind === "app") && !log.some((e) => (e.items ?? []).length) && (
+              <span className="small muted">Welche Aufgaben genau abgefragt wurden, erscheint bei allen neuen Runden (ab dem Datenbank-Update 0004).</span>
+            )}
+          </div>
+        );
+      })()}
     </section>
   );
 }
@@ -288,6 +329,7 @@ function LangForm({ lang, onDone }: { lang: Language; onDone: () => void }) {
 function Account() {
   const email = useStore((s) => s.session?.user.email);
   const pending = useStore((s) => s.pending);
+  const failed = useStore((s) => s.failed);
   const [pw, setPw] = useState("");
   async function changePw(e: React.FormEvent) {
     e.preventDefault();
@@ -298,7 +340,18 @@ function Account() {
   return (
     <section className="card grid">
       <div>Angemeldet als <b>{email}</b></div>
-      {pending > 0 && <div className="notice">{pending} Änderungen warten noch auf Internet und werden automatisch übertragen.</div>}
+      {pending > 0 && <div className="notice">{pending === 1 ? "1 Änderung wartet" : `${pending} Änderungen warten`} noch auf Internet und {pending === 1 ? "wird" : "werden"} automatisch übertragen.</div>}
+      {failed.length > 0 && (
+        <div className="notice err grid" style={{ gap: 6 }}>
+          <b>{failed.length === 1 ? "1 Änderung" : `${failed.length} Änderungen`} konnte die Datenbank nicht speichern.</b>
+          <span className="small">Grund: {[...new Set(failed.map((f) => f.reason))].join("; ")}. Betroffen: {[...new Set(failed.map((f) => TABLE_NAMES[f.t] ?? f.t))].join(", ")}.</span>
+          <span className="small">Wenn ein Datenbank-Update gefehlt hat: erst das Update ausführen, dann „Erneut versuchen“.</span>
+          <div className="row">
+            <button className="btn sm" onClick={() => { retryFailed(); toast("Wird erneut versucht"); }}>Erneut versuchen</button>
+            <Confirm label="Verwerfen" confirmLabel="Ja, verwerfen" onConfirm={() => { discardFailed(); toast("Verworfen"); }} />
+          </div>
+        </div>
+      )}
       <form className="row" onSubmit={changePw}>
         <input type="password" placeholder="Neues Passwort" minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} style={{ maxWidth: 260 }} aria-label="Neues Passwort" autoComplete="new-password" />
         <button className="btn" disabled={pw.length < 6}>Passwort ändern</button>
@@ -316,3 +369,8 @@ function ParentPinChange() {
   if (!open) return <div><button className="btn" onClick={() => setOpen(true)}>Eltern-PIN ändern</button></div>;
   return <PinSetup title="Neue Eltern-PIN" onCancel={() => setOpen(false)} onDone={async (pin) => { await setParentPin(pin); setOpen(false); toast("Eltern-PIN geändert"); }} />;
 }
+
+const TABLE_NAMES: Record<string, string> = {
+  profiles: "Profile", languages: "Sprachen", units: "Lektionen", cards: "Vokabeln", progress: "Lernstand",
+  activity: "Tagesstatistik", family_settings: "Eltern-PIN", learn_log: "Lernprotokoll", topics: "Buch-Kapitel",
+};

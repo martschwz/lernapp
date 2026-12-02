@@ -61,6 +61,9 @@ export type FamilySettings = {
   parent_pin_hash: string | null;
 };
 
+/** Eine einzelne Abfrage in einer Runde: Frage, richtige Lösung, Antwort des Kindes, richtig? */
+export type LogItem = { q: string; a: string; g: string; ok: boolean };
+
 export type LogEntry = {
   id: string;
   profile_id: string;
@@ -74,6 +77,7 @@ export type LogEntry = {
   wrong_count: number;
   mood: string; // "gut" | "mittel" | "schwer" | ""
   note: string;
+  items?: LogItem[]; // ab Migration 0004
 };
 
 export type Topic = {

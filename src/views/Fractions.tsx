@@ -1,6 +1,6 @@
 // Trainer für Brüche und Dezimalzahlen (Klasse 6).
 import { Fragment, useEffect, useRef, useState } from "react";
-import { countAnswer, gradeItem, setBusy, useStore, type Profile } from "../lib/store";
+import { countAnswer, gradeItem, setBusy, useStore, type LogItem, type Profile } from "../lib/store";
 import { progressMap } from "../lib/selectors";
 import { BOX_COLORS, isDue, shuffle } from "../lib/srs";
 import { CHAPTERS, checkFrac, checkNum, plain, solution, typeById, typeKey, TYPES, type Check, type FracInput, type Task } from "../lib/fractions";
@@ -104,6 +104,7 @@ function FracQuiz({ tasks, profileId, onEnd }: { tasks: Task[]; profileId: strin
   const [score, setScore] = useState<QuizResult>({ right: 0, wrong: 0, wrongItems: [] });
   const perType = useRef(new Map<string, { right: number; wrong: number }>());
   const startedAt = useRef(Date.now());
+  const asked = useRef<LogItem[]>([]);
   const firstRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const t = tasks[i];
@@ -116,11 +117,14 @@ function FracQuiz({ tasks, profileId, onEnd }: { tasks: Task[]; profileId: strin
   function finish(sc: QuizResult) {
     // Karteikasten pro Aufgabentyp: mindestens 80 % richtig → ein Fach weiter
     for (const [id, c] of perType.current) gradeItem(profileId, typeKey(id), c.right / (c.right + c.wrong) >= 0.8, c);
-    logRound(profileId, { subject: "Mathe", topic: "Brüche & Dezimalzahlen" }, startedAt.current, sc);
+    logRound(profileId, { subject: "Mathe", topic: "Brüche & Dezimalzahlen" }, startedAt.current, sc, asked.current);
     onEnd(sc);
   }
   function grade(r: Check, cmpGiven?: number) {
     if (res) return;
+    const g = a.kind === "num" ? numIn : a.kind === "cmp" ? (cmpGiven === undefined ? "" : cmpGiven < 0 ? "<" : cmpGiven > 0 ? ">" : "=")
+      : [frac.neg ? "−" : "", frac.whole, frac.num || frac.den ? `${frac.num}/${a.fixedDen ?? frac.den}` : ""].filter(Boolean).join(" ");
+    asked.current.push({ q: `${plain(t.prompt)} (${type.name})`, a: plain(solution(t)), g: g.trim(), ok: r === "right" });
     setRes(r); if (cmpGiven !== undefined) setGiven(cmpGiven);
     const ok = r === "right";
     countAnswer(profileId, ok);

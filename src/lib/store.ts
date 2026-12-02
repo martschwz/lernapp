@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import type { Activity, Card, Language, LogEntry, Profile, Progress, TableName, Tables, Topic, Unit } from "./types";
+import type { Activity, Card, Language, LogEntry, LogItem, Profile, Progress, TableName, Tables, Topic, Unit } from "./types";
 import { dayKey, nextState } from "./srs";
 
 type Data = { [K in TableName]: Tables[K][] };
@@ -16,6 +16,8 @@ export type State = {
   loadError: string | null;
   schemaOutdated: boolean; // Datenbank-Update (0002_pins.sql) fehlt noch
   missingTables: TableName[]; // Tabellen aus noch nicht ausgeführten Datenbank-Updates
+  missingFiles: string[]; // alle noch nicht ausgeführten Datenbank-Updates (Dateinamen)
+  failed: FailedOp[]; // Änderungen, die die Datenbank abgelehnt hat
   data: Data;
   activeProfileId: string | null;
   pending: number;
@@ -31,6 +33,8 @@ let state: State = {
   loadError: null,
   schemaOutdated: false,
   missingTables: [],
+  missingFiles: [],
+  failed: [],
   data: emptyData(),
   activeProfileId: null,
   pending: 0,
@@ -111,6 +115,36 @@ function enqueue(op: Op) {
   flushTimer = window.setTimeout(flush, 600);
 }
 
+export type FailedOp = Op & { reason: string; at: string };
+const failedKey = () => `lernapp:failed:${uid()}`;
+
+/** Fehler, die beim nochmal Versuchen nicht verschwinden (z. B. fehlende Spalte, verletzte Verknüpfung). */
+function isPermanent(error: unknown): boolean {
+  const code = String((error as { code?: string })?.code ?? "");
+  return /^(22|23|42|PGRST2)/.test(code);
+}
+function reasonOf(error: unknown): string {
+  const code = String((error as { code?: string })?.code ?? "");
+  if (code === "23503") return "gehört zu etwas, das es nicht mehr gibt";
+  if (code === "42703" || code === "PGRST204") return "ein Datenbank-Update fehlt";
+  return (error as { message?: string })?.message ?? "unbekannter Fehler";
+}
+function markFailed(ops: Op[], error: unknown) {
+  const at = new Date().toISOString();
+  const failed = [...state.failed, ...ops.map((o) => ({ ...o, reason: reasonOf(error), at }))].slice(-500);
+  writeLS(failedKey(), failed);
+  set({ failed });
+}
+async function send(op: Op, batch: Op[]) {
+  if (op.kind === "upsert") {
+    const rows = batch.map((o) => ({ ...o.row, updated_at: new Date().toISOString() }));
+    return (await supabase.from(op.t).upsert(rows, { onConflict: PK[op.t].join(",") })).error;
+  }
+  let q = supabase.from(op.t).delete();
+  for (const k of PK[op.t]) q = q.eq(k as string, op.row[k as string] as string);
+  return (await q).error;
+}
+
 export async function flush() {
   if (flushing || !state.session || !outbox.length) return;
   flushing = true;
@@ -118,19 +152,18 @@ export async function flush() {
     while (outbox.length) {
       const op = outbox[0];
       // Gleichartige Upserts derselben Tabelle zusammenfassen
-      if (op.kind === "upsert") {
-        const batch = outbox.filter((o) => o.t === op.t && o.kind === "upsert").slice(0, 200);
-        const rows = batch.map((o) => ({ ...o.row, updated_at: new Date().toISOString() }));
-        const { error } = await supabase.from(op.t).upsert(rows, { onConflict: PK[op.t].join(",") });
-        if (error) throw error;
-        outbox = outbox.filter((o) => !batch.includes(o));
-      } else {
-        let q = supabase.from(op.t).delete();
-        for (const k of PK[op.t]) q = q.eq(k as string, op.row[k as string] as string);
-        const { error } = await q;
-        if (error) throw error;
-        outbox = outbox.slice(1);
-      }
+      const batch = op.kind === "upsert" ? outbox.filter((o) => o.t === op.t && o.kind === "upsert").slice(0, 200) : [op];
+      const error = await send(op, batch);
+      if (error && !isPermanent(error)) throw error;
+      if (error) {
+        // Einzeln nochmal versuchen, damit nur die fehlerhafte Änderung liegen bleibt
+        for (const o of batch) {
+          const e = batch.length > 1 ? await send(o, [o]) : error;
+          if (e && !isPermanent(e)) throw e;
+          if (e) markFailed([o], e);
+          outbox = outbox.filter((x) => x !== o);
+        }
+      } else outbox = outbox.filter((o) => !batch.includes(o));
       writeLS(outboxKey(), outbox);
       set({ pending: outbox.length });
     }
@@ -141,6 +174,17 @@ export async function flush() {
   } finally {
     flushing = false;
   }
+}
+
+/** Abgelehnte Änderungen erneut versuchen (z. B. nach einem Datenbank-Update) oder verwerfen. */
+export function retryFailed() {
+  for (const f of state.failed) enqueue({ t: f.t, kind: f.kind, key: f.key, row: f.row });
+  writeLS(failedKey(), []);
+  set({ failed: [] });
+}
+export function discardFailed() {
+  writeLS(failedKey(), []);
+  set({ failed: [] });
 }
 
 /* ---------- Ändern ---------- */
@@ -223,6 +267,7 @@ async function loadAllOnce() {
   // Sofort aus dem Gerätespeicher anzeigen, dann frisch laden
   const cached = readLS<Data | null>(cacheKey(), null);
   outbox = readLS<Op[]>(outboxKey(), []);
+  set({ failed: readLS<FailedOp[]>(failedKey(), []) });
   if (cached) set({ data: cached, loaded: true, pending: outbox.length });
   set({ activeProfileId: readLS<string | null>(activeKey(), null) });
   try {
@@ -238,7 +283,12 @@ async function loadAllOnce() {
         missingTables.push(t);
       }
     }
-    set({ missingTables, schemaOutdated: missingTables.includes("family_settings") });
+    const missingFiles = [...new Set(missingTables.map((t) => MIGRATION_OF[t]!))];
+    if (!missingTables.includes("learn_log")) {
+      const { error } = await supabase.from("learn_log").select("items").limit(1);
+      if (error) missingFiles.push("0004_protokoll_details.sql");
+    }
+    set({ missingTables, missingFiles: missingFiles.sort(), schemaOutdated: missingTables.includes("family_settings") });
     // Noch nicht hochgeladene Änderungen beibehalten
     for (const op of outbox) {
       const list = data[op.t] as unknown as Record<string, unknown>[];
@@ -361,7 +411,10 @@ export function overrideAnswer(profileId: string, itemKey: string | null, before
 /** Eine Lernrunde im Protokoll festhalten (nur wenn die Datenbank schon bereit ist). */
 export function logSession(entry: Omit<LogEntry, "id">) {
   if (state.missingTables.includes("learn_log")) return;
-  upsert("learn_log", [{ id: newId(), ...entry }]);
+  const row: LogEntry = { id: newId(), ...entry };
+  if (state.missingFiles.includes("0004_protokoll_details.sql")) delete row.items;
+  else if (row.items) row.items = row.items.slice(0, 100);
+  upsert("learn_log", [row]);
 }
 
 /* ---------- Anmeldung ---------- */
@@ -394,4 +447,4 @@ async function refreshIfIdle() {
   await loadAll();
 }
 
-export type { Card, Language, Profile, Progress, Unit, Activity, LogEntry, Topic };
+export type { Card, Language, Profile, Progress, Unit, Activity, LogEntry, LogItem, Topic };

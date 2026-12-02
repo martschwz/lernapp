@@ -192,3 +192,18 @@ details.unit .body { padding: 0 16px 16px; display: grid; gap: 10px; }
 .signbtn.on { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .steps { display: grid; gap: 4px; color: var(--ink); background: var(--surface); border-radius: 10px; padding: 8px 10px; justify-items: start; }
 .steps .mathtext { justify-content: flex-start; }
+
+/* Lernprotokoll im Elternbereich */
+.bars7 .barbtn { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; height: 100%; border: 0; background: transparent; padding: 0; cursor: pointer; color: inherit; font: inherit; border-radius: 6px; }
+.bars7 .barbtn:disabled { cursor: default; }
+.bars7 .barbtn.on { background: var(--surface-2); }
+.bars7 .barbtn i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 2px 2px; min-height: 2px; }
+.bars7 .barbtn span:last-child { font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+.logrows { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.logrow + .logrow { border-top: 1px solid var(--line); }
+.loghead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; width: 100%; text-align: left; background: var(--surface); border: 0; padding: 8px 10px; cursor: pointer; color: inherit; font: inherit; }
+.loghead:disabled { cursor: default; }
+.logitems { display: grid; gap: 4px; padding: 6px 10px 10px; background: var(--surface-2); }
+.logitem { display: flex; gap: 8px; font-size: 0.86rem; }
+.logitem.ok > span:first-child { color: var(--good); font-weight: 800; }
+.logitem.no > span:first-child { color: var(--bad); font-weight: 800; }

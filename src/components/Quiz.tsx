@@ -1,7 +1,7 @@
 // Gemeinsame Abfrage für Vokabeln und Mathe: Eintippen, Auswahl, Karteikarte oder Zahlenblock.
 import { useEffect, useRef, useState } from "react";
 import { checkAnswer, type CheckResult } from "../lib/check";
-import { getState, logSession, overrideAnswer, recordAnswer, setBusy, type Progress } from "../lib/store";
+import { getState, logSession, overrideAnswer, recordAnswer, setBusy, type LogItem, type Progress } from "../lib/store";
 import { BOX_COLORS, boxLabel } from "../lib/srs";
 import { canSpeak, speak } from "../lib/speech";
 import { SpeakerIcon, Tag } from "./ui";
@@ -30,13 +30,13 @@ export type QuizResult = { right: number; wrong: number; wrongItems: QuizItem[] 
 export type LogAs = { subject: string; topic: string };
 
 /** Hält eine beendete Runde im Lernprotokoll fest (Dauer wird auf 60 min begrenzt). */
-export function logRound(profileId: string, log: LogAs | undefined, startedAt: number, r: QuizResult) {
+export function logRound(profileId: string, log: LogAs | undefined, startedAt: number, r: QuizResult, items?: LogItem[]) {
   if (!log || r.right + r.wrong === 0) return;
   logSession({
     profile_id: profileId, started_at: new Date(startedAt).toISOString(),
     seconds: Math.min(3600, Math.round((Date.now() - startedAt) / 1000)),
     subject: log.subject, topic: log.topic, kind: "app",
-    right_count: r.right, wrong_count: r.wrong, mood: "", note: "",
+    right_count: r.right, wrong_count: r.wrong, mood: "", note: "", items: items ?? [],
   });
 }
 
@@ -52,6 +52,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
   const [flipped, setFlipped] = useState(false);
   const [score, setScore] = useState<QuizResult>({ right: 0, wrong: 0, wrongItems: [] });
   const before = useRef<Progress | undefined>(undefined);
+  const asked = useRef<LogItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const item = items[i];
@@ -75,6 +76,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
     setResult(res);
     const ok = res !== "wrong";
     recordAnswer(profileId, item.key, ok);
+    asked.current.push({ q: item.prompt, a: item.answer, g, ok });
     setScore((s) => ok ? { ...s, right: s.right + 1 } : { ...s, wrong: s.wrong + 1, wrongItems: [...s.wrongItems, item] });
   }
   function submit(g: string) {
@@ -83,17 +85,20 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
     else grade(g, checkAnswer(g, item.answer, item.lenient));
   }
   function next(sc = score) {
-    if (i + 1 >= items.length) { logRound(profileId, log, startedAt.current, sc); onDone(sc); return; }
+    if (i + 1 >= items.length) { logRound(profileId, log, startedAt.current, sc, asked.current); onDone(sc); return; }
     setI(i + 1); setGiven(""); setResult(null); setFlipped(false);
   }
   function override() {
     overrideAnswer(profileId, item.key, before.current);
+    const last = asked.current[asked.current.length - 1];
+    if (last) last.ok = true;
     const sc = { right: score.right + 1, wrong: score.wrong - 1, wrongItems: score.wrongItems.slice(0, -1) };
     setScore(sc);
     next(sc);
   }
   function selfGrade(ok: boolean) {
     recordAnswer(profileId, item.key, ok);
+    asked.current.push({ q: item.prompt, a: item.answer, g: ok ? "gewusst" : "nicht gewusst", ok });
     const sc = ok ? { ...score, right: score.right + 1 } : { ...score, wrong: score.wrong + 1, wrongItems: [...score.wrongItems, item] };
     setScore(sc);
     next(sc);
@@ -113,7 +118,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
   return (
     <div className="quiz">
       <div className="row">
-        <button className="btn ghost sm" onClick={() => { logRound(profileId, log, startedAt.current, score); onQuit(score); }}>✕ Beenden</button>
+        <button className="btn ghost sm" onClick={() => { logRound(profileId, log, startedAt.current, score, asked.current); onQuit(score); }}>✕ Beenden</button>
         <span className="spacer" />
         <span className="small muted" style={{ fontVariantNumeric: "tabular-nums" }}>{i + 1} / {items.length} · ✓ {score.right} · ✗ {score.wrong}</span>
       </div>
