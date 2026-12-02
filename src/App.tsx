@@ -8,12 +8,13 @@ import { Learn, Words } from "./views/Vocab";
 import { Import } from "./views/Import";
 import { MathTrainer } from "./views/Math";
 import { VerbTrainer } from "./views/Verbs";
+import { Today } from "./views/Today";
 import { Settings } from "./views/Settings";
 import { Toaster } from "./components/ui";
 import { PinModal } from "./components/PinModal";
 import { lockParent } from "./lib/pin";
 
-export type View = "home" | "learn" | "words" | "verbs" | "math" | "import" | "settings" | "pick";
+export type View = "home" | "today" | "learn" | "words" | "verbs" | "math" | "import" | "settings" | "pick";
 
 export default function App() {
   const authReady = useStore((s) => s.authReady);
@@ -71,6 +72,7 @@ export default function App() {
             {view === "home" && <Home profile={profile} go={go} />}
             {view === "learn" && <Learn profile={profile} initialLanguageId={langId} onHome={() => go("home")} />}
             {view === "words" && <Words profile={profile} onLearnUnit={(u) => go("learn", { languageId: u.language_id })} />}
+            {view === "today" && <Today profile={profile} onHome={() => go("home")} />}
             {view === "verbs" && <VerbTrainer profile={profile} onHome={() => go("home")} />}
             {view === "math" && <MathTrainer profile={profile} onHome={() => go("home")} />}
             {view === "import" && <Import profile={profile} onSaved={() => go("words")} />}

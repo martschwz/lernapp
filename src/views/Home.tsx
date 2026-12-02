@@ -4,6 +4,7 @@ import { dayKey, isDue, streak } from "../lib/srs";
 import { allKeys, TOPICS } from "../lib/math";
 import { Kasten, Tag } from "../components/ui";
 import type { View } from "../App";
+import { doneStations, planToday } from "../lib/today";
 import { verbStats } from "./Verbs";
 
 export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: { languageId?: string }) => void }) {
@@ -20,6 +21,9 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
   const mathDue = mathStarted.reduce((n, x) => n + x.keys.filter((k) => pm.has(k) && isDue(pm.get(k))).length, 0);
   const sure = [...pm.values()].filter((p) => p.box >= 5).length;
   const goal = profile.daily_goal || 20;
+  const plan = planToday(s, profile);
+  const doneIds = doneStations(profile.id);
+  const todayDone = plan.stations.filter((x) => doneIds.includes(x.id)).length;
   const todayMin = Math.round(s.data.learn_log.filter((e) => e.profile_id === profile.id && dayKey(new Date(e.started_at)) === dayKey()).reduce((n, e) => n + e.seconds, 0) / 60);
 
   return (
@@ -32,6 +36,10 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
           </p>
           <div className="goal" aria-label="Tagesziel"><i style={{ width: `${Math.min(100, (today / goal) * 100)}%` }} /></div>
           <div className="small muted" style={{ marginTop: 4 }}>Tagesziel: {today} von {goal}{todayMin ? ` · heute ${todayMin} min gelernt` : ""}</div>
+        </div>
+        <div className="grid" style={{ gap: 8, justifyItems: "start" }}>
+          <button className="btn primary big" onClick={() => go("today")}>{todayDone === plan.stations.length && plan.stations.length ? "✓ Heute geschafft" : "Heute lernen"}</button>
+          {plan.stations.length > 0 && <span className="small muted">{todayDone} von {plan.stations.length} Stationen geschafft</span>}
         </div>
         <div className="stats">
           <div className="stat"><b>{st}</b><span>{st === 1 ? "Tag" : "Tage"} am Stück</span></div>

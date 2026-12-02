@@ -7,7 +7,32 @@ import { Quiz, Summary, type QuizItem, type QuizMode, type QuizResult } from "..
 import { Confirm, Seg, Tag, toast, NumberField } from "../components/ui";
 import { ensureParent } from "../lib/pin";
 
-type Dir = "auto" | "de" | "fs" | "mix";
+export type Dir = "auto" | "de" | "fs" | "mix";
+
+/** Eine Vokabel als Abfrage-Karte (Richtung "auto" = wie bei der Sprache eingestellt). */
+export function vocabItem(c: CardWithCtx, pool: CardWithCtx[], dir: Dir = "auto"): QuizItem {
+  const d = dir === "mix" ? (Math.random() < 0.5 ? "de" : "fs") : dir === "auto" ? c.lang.default_dir : dir;
+  const toFs = d === "de";
+  const answer = toFs ? c.card.term : c.card.translation;
+  const others = shuffle(pool.filter((o) => o.card.id !== c.card.id).map((o) => (toFs ? o.card.term : o.card.translation)));
+  return {
+    key: cardKey(c.card),
+    prompt: toFs ? c.card.translation : c.card.term,
+    answer,
+    info: c.card.info,
+    showInfoInQuestion: !toFs && !!c.card.info && c.lang.short === "LA",
+    from: toFs ? "Deutsch" : c.lang.name,
+    to: toFs ? c.lang.name : "Deutsch",
+    tag: { short: c.lang.short, color: c.lang.color },
+    context: c.unit.name,
+    speakText: c.card.term,
+    speakLang: c.lang.tts,
+    speakInQuestion: !toFs,
+    chars: toFs ? c.lang.chars : "äöüß",
+    lenient: c.lang.lenient,
+    options: shuffle([answer, ...[...new Set(others)].filter((o) => o !== answer).slice(0, 3)]),
+  };
+}
 
 /* ---------------- Lernen ---------------- */
 export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile; initialLanguageId?: string; onHome: () => void }) {
@@ -26,29 +51,7 @@ export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile
   const units = s.data.units.filter((u) => u.profile_id === profile.id && u.language_id === lang.id).sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
   const all = cardsOf(s, profile.id, { languageId: lang.id });
 
-  function toItem(c: CardWithCtx, pool: CardWithCtx[]): QuizItem {
-    const d = dir === "mix" ? (Math.random() < 0.5 ? "de" : "fs") : dir === "auto" ? c.lang.default_dir : dir;
-    const toFs = d === "de";
-    const answer = toFs ? c.card.term : c.card.translation;
-    const others = shuffle(pool.filter((o) => o.card.id !== c.card.id).map((o) => (toFs ? o.card.term : o.card.translation)));
-    return {
-      key: cardKey(c.card),
-      prompt: toFs ? c.card.translation : c.card.term,
-      answer,
-      info: c.card.info,
-      showInfoInQuestion: !toFs && !!c.card.info && c.lang.short === "LA",
-      from: toFs ? "Deutsch" : c.lang.name,
-      to: toFs ? c.lang.name : "Deutsch",
-      tag: { short: c.lang.short, color: c.lang.color },
-      context: c.unit.name,
-      speakText: c.card.term,
-      speakLang: c.lang.tts,
-      speakInQuestion: !toFs,
-      chars: toFs ? c.lang.chars : "äöüß",
-      lenient: c.lang.lenient,
-      options: shuffle([answer, ...[...new Set(others)].filter((o) => o !== answer).slice(0, 3)]),
-    };
-  }
+  const toItem = (c: CardWithCtx, pool: CardWithCtx[]) => vocabItem(c, pool, dir);
 
   function start(pool?: CardWithCtx[]) {
     let p = pool ?? all;

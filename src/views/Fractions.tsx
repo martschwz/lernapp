@@ -41,13 +41,8 @@ export function FractionTrainer({ profile, onHome, header }: { profile: Profile;
   function start(only?: string[]) {
     const ids = only ?? sel;
     if (!ids.length) return;
-    // Fällige und schwache Typen kommen häufiger dran
-    const weight = (id: string) => { const p = pm.get(typeKey(id)); return (isDue(p) ? 3 : 1) * (7 - (p?.box ?? 0)); };
-    const bag = ids.flatMap((id) => Array(weight(id)).fill(id) as string[]);
-    const list: Task[] = ids.map((id) => typeById(id)!.make()); // jeder gewählte Typ mindestens einmal
-    while (list.length < size) list.push(typeById(bag[Math.floor(Math.random() * bag.length)])!.make());
     setResult(null);
-    setTasks(shuffle(list).slice(0, size));
+    setTasks(buildFracTasks(pm, ids, size));
   }
 
   if (result) return <Summary result={result} onHome={onHome} onRetry={() => start([...new Set(result.wrongItems.map((w) => w.key!.replace("frac:", "")))])} />;
@@ -95,7 +90,7 @@ export function FractionTrainer({ profile, onHome, header }: { profile: Profile;
 /* ---------- Abfrage ---------- */
 const emptyFrac: FracInput = { neg: false, whole: "", num: "", den: "" };
 
-function FracQuiz({ tasks, profileId, onEnd }: { tasks: Task[]; profileId: string; onEnd: (r: QuizResult) => void }) {
+export function FracQuiz({ tasks, profileId, onEnd, topic = "Brüche & Dezimalzahlen" }: { tasks: Task[]; profileId: string; onEnd: (r: QuizResult) => void; topic?: string }) {
   const [i, setI] = useState(0);
   const [frac, setFrac] = useState<FracInput>(emptyFrac);
   const [numIn, setNumIn] = useState("");
@@ -117,7 +112,7 @@ function FracQuiz({ tasks, profileId, onEnd }: { tasks: Task[]; profileId: strin
   function finish(sc: QuizResult) {
     // Karteikasten pro Aufgabentyp: mindestens 80 % richtig → ein Fach weiter
     for (const [id, c] of perType.current) gradeItem(profileId, typeKey(id), c.right / (c.right + c.wrong) >= 0.8, c);
-    logRound(profileId, { subject: "Mathe", topic: "Brüche & Dezimalzahlen" }, startedAt.current, sc, asked.current);
+    logRound(profileId, { subject: "Mathe", topic }, startedAt.current, sc, asked.current);
     onEnd(sc);
   }
   function grade(r: Check, cmpGiven?: number) {
@@ -226,3 +221,12 @@ function FractionInput({ value, onChange, fixedDen, allowWhole, firstRef, readOn
 
 /** Name eines Aufgabentyps für die Elternübersicht. */
 export const fracLabel = (key: string) => typeById(key.replace("frac:", ""))?.name ?? key;
+
+/** Aufgaben für eine Runde: jeder Typ mindestens einmal, fällige und schwache Typen öfter. */
+export function buildFracTasks(pm: Map<string, { box: number; due: string }>, ids: string[], size: number): Task[] {
+  const weight = (id: string) => { const p = pm.get(typeKey(id)); return (isDue(p) ? 3 : 1) * (7 - (p?.box ?? 0)); };
+  const bag = ids.flatMap((id) => Array(weight(id)).fill(id) as string[]);
+  const list: Task[] = shuffle(ids).slice(0, size).map((id) => typeById(id)!.make());
+  while (list.length < size && bag.length) list.push(typeById(bag[Math.floor(Math.random() * bag.length)])!.make());
+  return shuffle(list);
+}

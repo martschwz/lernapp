@@ -24,9 +24,10 @@ Schemaänderungen immer als neue Datei `supabase/migrations/000N_….sql` (idemp
 - `src/components/Quiz.tsx` `logRound` + Prop `log` – jede Abfrage-Runde landet im Lernprotokoll.
 - `src/lib/books.ts` – Kapitelverzeichnisse (Lambacher Schweizer 6 BW) für `src/views/Tracker.tsx` (Tab „Kapitel im Buch“ unter Mathe).
 - `src/views/Settings.tsx` `ChildReport` – Elternübersicht: Lernzeit, Fächer, Kapitel-Ampel, Lernprotokoll.
+- `src/lib/today.ts` + `src/views/Today.tsx` – „Heute lernen“: Tagesplan in Stationen (fällige Vokabeln je Sprache max. 12/Kinder 8, fällige Verben max. 5, Mathe: Kl. 1–4 1×1, ab Kl. 5 Brüche mit 4 Aufgaben zum aktuellen Thema + 2 Wiederholung). Aktuelles Thema = Tracker-Lerneinheiten mit Status „wird geübt“, Zuordnung zu Aufgabentypen in `books.ts` (3. Element je Lerneinheit, `typesForSection`). Geschaffte Stationen pro Gerät in localStorage.
 - `src/views/*` – Ansichten. Kindermodus (Klasse 1–4) über `body.kid`.
 
 ## Regeln
 - Vor jedem Commit: `npx tsc --noEmit`, `npm test`, `npm run build`.
 - Texte in der App auf Deutsch, kindgerecht und kurz.
-- Geplante Erweiterungen: Lernwörter-Diktat (Deutsch, Vorlesen + Eintippen), „Heute lernen“ mit Wiederholungsmix, Lernplan für Klassenarbeiten mit Noten, Grammatik-Trainer (Latein-Deklinationen und -Konjugationen), KI-Schnelleingabe (Wort → Übersetzung vorschlagen), eigene Tonaufnahmen und dritte Kartenseite (Schlesisch).
+- Geplante Erweiterungen: Lernwörter-Diktat (Deutsch, Vorlesen + Eintippen), Lernplan für Klassenarbeiten mit Noten, Grammatik-Trainer (Latein-Deklinationen und -Konjugationen), KI-Schnelleingabe (Wort → Übersetzung vorschlagen), eigene Tonaufnahmen und dritte Kartenseite (Schlesisch).

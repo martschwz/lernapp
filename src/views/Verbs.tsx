@@ -8,7 +8,8 @@ import { canSpeak, speak } from "../lib/speech";
 import { logRound, Summary, type QuizItem, type QuizResult } from "../components/Quiz";
 import { Kasten, Seg, SpeakerIcon, Tag, NumberField } from "../components/ui";
 
-type Mode = "past" | "both" | "de";
+export type VerbMode = "past" | "both" | "de";
+type Mode = VerbMode;
 type Field = "inf" | "past" | "part";
 const LABEL: Record<Field, string> = { inf: "Infinitive (Grundform)", past: "simple past", part: "past participle" };
 const FIELDS: Record<Mode, Field[]> = { past: ["past"], both: ["past", "part"], de: ["inf", "past", "part"] };
@@ -78,7 +79,7 @@ export function VerbTrainer({ profile, onHome }: { profile: Profile; onHome: () 
   );
 }
 
-function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode; profileId: string; onEnd: (r: QuizResult) => void }) {
+export function VerbQuiz({ verbs, mode, profileId, onEnd }: { verbs: Verb[]; mode: Mode; profileId: string; onEnd: (r: QuizResult) => void }) {
   const fields = FIELDS[mode];
   const [i, setI] = useState(0);
   const [vals, setVals] = useState<Record<Field, string>>({ inf: "", past: "", part: "" });
@@ -167,4 +168,15 @@ export function verbStats(profileId: string) {
   const pm = progressMap(getState(), profileId);
   const started = VERBS.filter((v) => pm.has(verbKey(v)));
   return { started: started.length, due: started.filter((v) => isDue(pm.get(verbKey(v)))).length };
+}
+
+/** Verben für eine Runde: fällige zuerst, dann neue, dann die schwächsten. */
+export function pickVerbs(profileId: string, size: number, basicOnly: boolean, onlyDue = false): Verb[] {
+  const pm = progressMap(getState(), profileId);
+  const pool = VERBS.filter((v) => !basicOnly || v.basic);
+  const due = pool.filter((v) => pm.has(verbKey(v)) && isDue(pm.get(verbKey(v))));
+  if (onlyDue) return shuffle(due).slice(0, size);
+  const fresh = pool.filter((v) => !pm.has(verbKey(v)));
+  const rest = pool.filter((v) => pm.has(verbKey(v)) && !isDue(pm.get(verbKey(v)))).sort((a, b) => pm.get(verbKey(a))!.box - pm.get(verbKey(b))!.box);
+  return [...shuffle(due), ...shuffle(fresh), ...rest].slice(0, size);
 }

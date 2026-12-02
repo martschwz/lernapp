@@ -207,3 +207,10 @@ details.unit .body { padding: 0 16px 16px; display: grid; gap: 10px; }
 .logitem { display: flex; gap: 8px; font-size: 0.86rem; }
 .logitem.ok > span:first-child { color: var(--good); font-weight: 800; }
 .logitem.no > span:first-child { color: var(--bad); font-weight: 800; }
+
+/* Heute lernen */
+.stations { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.stations li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.stations li.done { background: var(--good-bg); border-color: transparent; }
+.stmark { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; color: var(--good); flex-shrink: 0; }
+.stations li.done .stmark { border-color: var(--good); background: var(--surface); }

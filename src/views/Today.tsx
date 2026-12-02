@@ -1,0 +1,132 @@
+// "Heute lernen": Tagesplan in Stationen, eine nach der anderen.
+import { useState } from "react";
+import { getState, useStore, type Profile } from "../lib/store";
+import { cardsOf, isKid, progressMap } from "../lib/selectors";
+import { isDue, shuffle } from "../lib/srs";
+import { allKeys, itemFromKey } from "../lib/math";
+import { doneStations, markStationDone, planToday, type Station } from "../lib/today";
+import { Quiz, type QuizItem, type QuizResult } from "../components/Quiz";
+import { vocabItem } from "./Vocab";
+import { pickVerbs, VerbQuiz } from "./Verbs";
+import { buildFracTasks, FracQuiz } from "./Fractions";
+import type { Task } from "../lib/fractions";
+import type { Verb } from "../lib/verbs";
+
+type Running =
+  | { st: Station; kind: "quiz"; items: QuizItem[]; mode: "type" | "card" | "numpad"; log: { subject: string; topic: string } }
+  | { st: Station; kind: "verbs"; verbs: Verb[] }
+  | { st: Station; kind: "frac"; tasks: Task[] };
+
+export function Today({ profile, onHome }: { profile: Profile; onHome: () => void }) {
+  const s = useStore((x) => x);
+  // Plan beim Öffnen einmal festlegen, damit er sich während des Lernens nicht verschiebt
+  const [plan] = useState(() => planToday(getState(), profile));
+  const [done, setDone] = useState<string[]>(() => doneStations(profile.id));
+  const [run, setRun] = useState<Running | null>(null);
+  const [results, setResults] = useState<Record<string, QuizResult>>({});
+  const [between, setBetween] = useState<Station | null>(null);
+  const kid = isKid(profile.grade);
+  const open = plan.stations.filter((x) => !done.includes(x.id));
+  const total = Object.values(results).reduce((a, r) => ({ right: a.right + r.right, wrong: a.wrong + r.wrong }), { right: 0, wrong: 0 });
+
+  function begin(st: Station) {
+    setBetween(null);
+    const pm = progressMap(getState(), profile.id);
+    if (st.kind === "vocab") {
+      const all = cardsOf(getState(), profile.id, { languageId: st.languageId });
+      const pick = shuffle(all.filter((c) => isDue(c.p))).sort((a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, st.count);
+      setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all)), mode: kid ? "card" : "type",
+        log: { subject: all[0]?.lang.name ?? "Vokabeln", topic: "Heute lernen" } });
+    } else if (st.kind === "verbs") {
+      setRun({ st, kind: "verbs", verbs: pickVerbs(profile.id, st.count, false, true) });
+    } else if (st.kind === "frac") {
+      // 4 Aufgaben zum aktuellen Thema, 2 zur Wiederholung (oder alles aus einem Teil, wenn der andere leer ist)
+      const cur = st.current.length ? buildFracTasks(pm, st.current, st.review.length ? 4 : st.count) : [];
+      const rev = st.review.length ? buildFracTasks(pm, st.review, st.count - cur.length) : [];
+      setRun({ st, kind: "frac", tasks: shuffle([...cur, ...rev]) });
+    } else {
+      const keys = allKeys("mul");
+      const due = keys.filter((k) => pm.has(k) && isDue(pm.get(k)));
+      const fresh = keys.filter((k) => !pm.has(k));
+      const ks = [...shuffle(due), ...shuffle(fresh)].slice(0, st.count);
+      setRun({ st, kind: "quiz", mode: "numpad", log: { subject: "Mathe", topic: "Heute lernen · 1×1" },
+        items: shuffle(ks).map((k) => { const m = itemFromKey(k); return { key: m.key, prompt: m.prompt, answer: String(m.answer), from: "1×1", to: "" }; }) });
+    }
+  }
+  function finish(st: Station, r: QuizResult, complete: boolean) {
+    setRun(null);
+    if (r.right + r.wrong) setResults((x) => ({ ...x, [st.id]: r }));
+    if (complete) { markStationDone(profile.id, st.id); setDone((d) => [...d, st.id]); setBetween(st); }
+  }
+
+  if (run) {
+    if (run.kind === "quiz") return <Quiz items={run.items} mode={run.mode} profileId={profile.id} log={run.log}
+      onDone={(r) => finish(run.st, r, true)} onQuit={(r) => finish(run.st, r, false)} />;
+    if (run.kind === "verbs") return <VerbQuiz verbs={run.verbs} mode={kid ? "past" : "both"} profileId={profile.id}
+      onEnd={(r) => finish(run.st, r, r.right + r.wrong >= run.verbs.length)} />;
+    return <FracQuiz tasks={run.tasks} profileId={profile.id} topic="Heute lernen · Brüche"
+      onEnd={(r) => finish(run.st, r, r.right + r.wrong >= run.tasks.length)} />;
+  }
+
+  // Zwischenstopp nach einer Station
+  if (between) {
+    const r = results[between.id];
+    const next = open[0];
+    return (
+      <div className="quiz">
+        <section className="card grid" style={{ textAlign: "center", justifyItems: "center" }}>
+          <div style={{ fontSize: "2.4rem" }} aria-hidden="true">{next ? "✅" : "🏆"}</div>
+          <h2>{next ? `${between.title} geschafft!` : "Für heute alles geschafft!"}</h2>
+          {r && <p className="muted" style={{ margin: 0 }}>{r.right} von {r.right + r.wrong} richtig</p>}
+          {!next && total.right + total.wrong > 0 && (
+            <p style={{ margin: 0 }}>Heute insgesamt: <b>{total.right} von {total.right + total.wrong}</b> richtig.{" "}
+              {total.right / (total.right + total.wrong) >= 0.8 ? "Super gemacht!" : total.right / (total.right + total.wrong) >= 0.5 ? "Gut gemacht!" : "Stark, dass du drangeblieben bist. Die Fehler kommen bald wieder dran."}</p>
+          )}
+          <div className="row" style={{ justifyContent: "center" }}>
+            {next ? (
+              <>
+                <button className="btn" onClick={() => setBetween(null)}>Pause</button>
+                <button className="btn primary big" onClick={() => begin(next)}>Weiter: {next.title}</button>
+              </>
+            ) : <button className="btn primary big" onClick={onHome}>Zur Übersicht</button>}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const minutes = open.reduce((n, x) => n + x.minutes, 0);
+  return (
+    <div className="grid narrow">
+      <section className="card grid">
+        <h2>Heute lernen</h2>
+        {plan.stations.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>Für heute ist nichts fällig. Super! Du kannst trotzdem freiwillig üben, z. B. neue Vokabeln oder Mathe.</p>
+        ) : open.length === 0 ? (
+          <p style={{ margin: 0 }}>🏆 Alles geschafft für heute. Morgen geht es weiter!</p>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>{open.length} {open.length === 1 ? "Station" : "Stationen"}, etwa {minutes} Minuten. Du kannst zwischendurch Pause machen.</p>
+        )}
+        <ol className="stations">
+          {plan.stations.map((st) => {
+            const isDone = done.includes(st.id);
+            const r = results[st.id];
+            return (
+              <li key={st.id} className={isDone ? "done" : ""}>
+                <span className="stmark" aria-hidden="true">{isDone ? "✓" : ""}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b>{st.title}</b>
+                  <span className="small muted" style={{ display: "block" }}>{isDone ? (r ? `${r.right} von ${r.right + r.wrong} richtig` : "heute geschafft") : `${st.detail} · ca. ${st.minutes} min`}</span>
+                </span>
+                {!isDone && <button className="btn sm" onClick={() => begin(st)}>Start</button>}
+              </li>
+            );
+          })}
+        </ol>
+        {open.length > 0 && <button className="btn primary big" onClick={() => begin(open[0])}>{open.length === plan.stations.length ? "Los geht's" : "Weitermachen"}</button>}
+        {plan.hints.map((h) => <p key={h} className="small muted" style={{ margin: 0 }}>{h}</p>)}
+      </section>
+      <p className="small muted">Der Plan nimmt alles, was heute im Karteikasten fällig ist. Bei Mathe kommt das aktuelle Thema dran ({s.data.topics.some((t) => t.profile_id === profile.id && t.status === 1) ? "aus „Kapitel im Buch“" : "noch nicht festgelegt"}) und dazu ältere Themen zur Wiederholung.</p>
+    </div>
+  );
+}
