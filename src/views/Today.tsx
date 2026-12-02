@@ -40,8 +40,9 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
     } else if (st.kind === "verbs") {
       setRun({ st, kind: "verbs", verbs: pickVerbs(profile.id, st.count, false, true) });
     } else if (st.kind === "frac") {
-      // 4 Aufgaben zum aktuellen Thema, 2 zur Wiederholung (oder alles aus einem Teil, wenn der andere leer ist)
-      const cur = st.current.length ? buildFracTasks(pm, st.current, st.review.length ? 4 : st.count) : [];
+      // Zwei Drittel zum aktuellen Thema, ein Drittel Wiederholung (oder alles aus einem Teil, wenn der andere leer ist)
+      const curN = st.review.length ? Math.max(1, Math.round(st.count * 2 / 3)) : st.count;
+      const cur = st.current.length ? buildFracTasks(pm, st.current, Math.min(curN, st.count)) : [];
       const rev = st.review.length ? buildFracTasks(pm, st.review, st.count - cur.length) : [];
       setRun({ st, kind: "frac", tasks: shuffle([...cur, ...rev]) });
     } else {

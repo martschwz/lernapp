@@ -6,8 +6,12 @@ export type Profile = {
   daily_goal: number;
   subjects: string[]; // "lang" | "math"
   pin_hash?: string | null; // PIN des Profils (gehasht), null = keine PIN
+  today?: TodaySettings; // Mengen für "Heute lernen" (ab Migration 0005)
   created_at?: string;
 };
+
+/** Wie viel "Heute lernen" pro Station nimmt. 0 = Station ausgeschaltet, fehlt = Standard. */
+export type TodaySettings = { vocab?: number; verbs?: number; math?: number };
 
 export type Language = {
   id: string;

@@ -17,7 +17,8 @@ Lern-App für die ganze Familie: Vokabeln (Englisch, Latein, Polnisch, Schlesisc
 3. Es sollte „Success. No rows returned“ erscheinen. Fragt Supabase nach „Run and enable RLS“, diesen Knopf wählen.
 4. Danach genauso mit [`supabase/migrations/0002_pins.sql`](supabase/migrations/0002_pins.sql) (Eltern- und Kinder-PINs)
    und [`supabase/migrations/0003_lernprotokoll.sql`](supabase/migrations/0003_lernprotokoll.sql) (Lernprotokoll und Kapitel-Tracker)
-   und [`supabase/migrations/0004_protokoll_details.sql`](supabase/migrations/0004_protokoll_details.sql) (einzelne Aufgaben im Lernprotokoll).
+   und [`supabase/migrations/0004_protokoll_details.sql`](supabase/migrations/0004_protokoll_details.sql) (einzelne Aufgaben im Lernprotokoll)
+   und [`supabase/migrations/0005_heute_einstellungen.sql`](supabase/migrations/0005_heute_einstellungen.sql) (Mengen für „Heute lernen“ pro Profil).
 
 ### 2. Anmeldung einstellen
 In Supabase unter **Authentication → URL Configuration**:

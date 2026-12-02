@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { newId, remove, setActiveProfile, upsert, useStore, type Profile } from "../lib/store";
 import { ensureParent, ensureProfilePin, hashPin } from "../lib/pin";
+import { todayAmounts } from "../lib/today";
+import type { TodaySettings } from "../lib/types";
 import { PinSetup } from "../components/PinModal";
 import { Confirm, toast, NumberField } from "../components/ui";
 
@@ -37,6 +39,10 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
   const [goal, setGoal] = useState(profile?.daily_goal ?? 20);
   const [subjects, setSubjects] = useState<string[]>(profile?.subjects ?? ["lang", "math"]);
   const schemaOutdated = useStore((st) => st.schemaOutdated);
+  const todayMissing = useStore((st) => st.missingFiles.includes("0005_heute_einstellungen.sql"));
+  const base = todayAmounts({ ...(profile ?? { grade: 6 }), grade, today: profile?.today } as Profile);
+  const [amounts, setAmounts] = useState<TodaySettings>(profile?.today ?? {});
+  const amt = (k: keyof TodaySettings) => amounts[k] ?? base[k];
   const [pinHash, setPinHash] = useState<string | null | undefined>(profile?.pin_hash);
   const [settingPin, setSettingPin] = useState(false);
   const toggle = (s: string) => setSubjects((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]));
@@ -46,6 +52,7 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
     const p: Profile = { ...(profile ?? { id: newId(), created_at: new Date().toISOString() }), name: name.trim(), avatar, grade, daily_goal: goal, subjects };
     // pin_hash nur mitschicken, wenn die Datenbank die Spalte schon kennt
     if (!schemaOutdated && pinHash !== undefined) p.pin_hash = pinHash;
+    if (!todayMissing) p.today = amounts;
     upsert("profiles", [p]);
     toast(profile ? "Gespeichert" : `Profil „${p.name}“ angelegt`);
     onSaved?.(p);
@@ -68,6 +75,18 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
         <span className="small muted" style={{ fontWeight: 700 }}>Fächer:</span>
         <label className="row small"><input type="checkbox" checked={subjects.includes("lang")} onChange={() => toggle("lang")} /> Sprachen</label>
         <label className="row small"><input type="checkbox" checked={subjects.includes("math")} onChange={() => toggle("math")} /> Mathe</label>
+      </div>
+      <div className="grid" style={{ gap: 6 }}>
+        <span className="small muted" style={{ fontWeight: 700 }}>„Heute lernen“: so viel pro Tag (0 = weglassen)</span>
+        {todayMissing ? (
+          <span className="small muted">Zum Einstellen fehlt noch das Datenbank-Update <code>0005_heute_einstellungen.sql</code>.</span>
+        ) : (
+          <div className="fields">
+            {subjects.includes("lang") && <NumberField label="Vokabeln pro Sprache" value={amt("vocab")} min={0} max={50} onChange={(n) => setAmounts({ ...amounts, vocab: n })} />}
+            {subjects.includes("lang") && (grade === 0 || grade >= 5) && <NumberField label="Unregelmäßige Verben" value={amt("verbs")} min={0} max={30} onChange={(n) => setAmounts({ ...amounts, verbs: n })} />}
+            {subjects.includes("math") && <NumberField label="Mathe-Aufgaben" value={amt("math")} min={0} max={30} onChange={(n) => setAmounts({ ...amounts, math: n })} />}
+          </div>
+        )}
       </div>
       {!schemaOutdated && (
         settingPin ? (

@@ -288,6 +288,10 @@ async function loadAllOnce() {
       const { error } = await supabase.from("learn_log").select("items").limit(1);
       if (error) missingFiles.push("0004_protokoll_details.sql");
     }
+    {
+      const { error } = await supabase.from("profiles").select("today").limit(1);
+      if (error) missingFiles.push("0005_heute_einstellungen.sql");
+    }
     set({ missingTables, missingFiles: missingFiles.sort(), schemaOutdated: missingTables.includes("family_settings") });
     // Noch nicht hochgeladene Änderungen beibehalten
     for (const op of outbox) {

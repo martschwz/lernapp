@@ -39,3 +39,14 @@ describe("Heute lernen", () => {
     expect(planToday(state(), kid).stations.some((x) => x.kind === "times")).toBe(true);
   });
 });
+
+describe("Heute lernen: eigene Mengen", () => {
+  it("nimmt die eingestellte Anzahl Vokabeln", () => {
+    const p = { ...profile, today: { vocab: 5 } };
+    expect(planToday(state(), p).stations.find((x) => x.kind === "vocab")?.count).toBe(5);
+  });
+  it("0 schaltet die Station aus", () => {
+    const p = { ...profile, grade: 3, today: { vocab: 0, math: 0 } };
+    expect(planToday(state(), p).stations).toEqual([]);
+  });
+});
