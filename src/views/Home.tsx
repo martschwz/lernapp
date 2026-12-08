@@ -199,6 +199,10 @@ function KidHome({ profile, go }: { profile: Profile; go: Go }) {
             <span className="small muted" style={{ fontWeight: 700 }}>{vocabDue ? `${vocabDue} zum Üben` : "alles geübt"}</span>
           </button>
         )}
+        <button className="tile big wide" onClick={() => go("games")}>
+          <span className="tileicon" style={{ background: "var(--tint-purple)", color: "var(--ink-purple)" }}><Icon name="grid" size={30} /></span>
+          <span><b style={{ display: "block" }}>Spiele</b><span className="small muted" style={{ fontWeight: 700 }}>Memory, Buchstabensalat, 1×1-Rennen</span></span>
+        </button>
       </div>
 
       <section className="card grid" style={{ gap: 10 }}>

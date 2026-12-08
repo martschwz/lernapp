@@ -284,3 +284,30 @@ body.kid { background: var(--kid-bg); }
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 12px; }
 .albumitem { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--muted); line-height: 1.2; }
 .sticker { border-radius: 50%; border: 3px solid; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; font-size: 0.95rem; }
+
+/* ---------- Lernspiele ---------- */
+.tile.big.wide { grid-column: 1 / -1; flex-direction: row; text-align: left; min-height: 90px; gap: 14px; }
+.memory { display: grid; gap: 10px; }
+.mcard { aspect-ratio: 4 / 3; border-radius: 16px; border: 2px solid var(--line); background: var(--tint-purple); color: var(--ink-purple); font-weight: 800; font-size: 0.95rem; padding: 6px; cursor: pointer; display: grid; place-items: center; overflow-wrap: anywhere; line-height: 1.2; transition: transform 0.15s; }
+.mcard.open { background: var(--surface); color: var(--ink); border-color: var(--accent); }
+.mcard.open.fs { color: var(--accent); }
+.mcard.found { background: var(--good-bg); border-color: var(--good); color: var(--good); }
+.mcard:active { transform: scale(0.97); }
+body.kid .mcard { font-size: 1.1rem; }
+.matchgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mbtn { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; color: inherit; }
+.mbtn.sel { border-color: var(--accent); background: var(--tint-blue); }
+.mbtn.ok { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.mbtn.no { border-color: var(--bad); background: var(--bad-bg); animation: shake 0.35s; }
+.builtword { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.builtword span { width: 34px; height: 42px; border-bottom: 3px solid var(--line); display: grid; place-items: center; font-size: 1.4rem; font-weight: 800; }
+.builtword span.good { color: var(--good); border-color: var(--good); }
+.letters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.letters button { width: 52px; height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); font-size: 1.4rem; font-weight: 800; cursor: pointer; box-shadow: var(--shadow); color: inherit; }
+.letters button:disabled { opacity: 0.25; }
+.racecard.ok { background: var(--good-bg); }
+.racecard.no { background: var(--bad-bg); }
+.listtile:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Während einer Abfrage oder eines Spiels: Navigation unten ausblenden (mehr Platz, kein versehentliches Wegtippen) */
+body:has(.quiz) .bottomnav { display: none; }
+body:has(.quiz) main.withnav { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }

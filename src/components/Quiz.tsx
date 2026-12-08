@@ -195,7 +195,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
   );
 }
 
-function Numpad({ value, onChange, onSubmit }: { value: string; onChange: (v: string) => void; onSubmit: () => void }) {
+export function Numpad({ value, onChange, onSubmit }: { value: string; onChange: (v: string) => void; onSubmit: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (/^[0-9]$/.test(e.key)) onChange((value + e.key).slice(0, 6));

@@ -31,9 +31,10 @@ Schemaänderungen immer als neue Datei `supabase/migrations/000N_….sql` (idemp
 - `src/views/Home.tsx` – Startseite: „Heute lernen“-Karte mit Ring, nächste Arbeit, Fach-Kacheln, Belohnungsziel. Klasse 1–4: eigene `KidHome` (großer Los-geht's-Knopf, Vorlesen per `speak(…, "de-DE")`, große Kacheln, Sticker).
 - `src/lib/rewards.ts` + `src/views/Progress.tsx` – Sterne (1 je 10 richtige Antworten), Sticker aus vorhandenen Daten berechnet (Serien, Wörter sicher, 1×1, Brüche, Probetest …), Lerntage der Woche fürs Belohnungsziel. Nichts wird extra gespeichert.
 - `src/components/Icons.tsx` – Strich-Symbole und Fortschrittsring (keine Emojis in der Oberfläche, außer den Profilbildern).
+- `src/lib/games.ts` + `src/views/Games.tsx` – Lernspiele: Memory, Zuordnen, Buchstabensalat (eigene Vokabeln; Lernwörter mit gleichem Wort auf beiden Seiten werden vorgelesen), 1×1-Rennen (60 s, Bestzeit aus dem Lernprotokoll). Spiele zählen fürs Tagesziel (`countAnswer`) und ins Lernprotokoll (Thema „Spiel: …“), ändern aber den Karteikasten nicht. Während `.quiz` sichtbar ist, ist die Navigation unten ausgeblendet (CSS `:has`).
 - `src/views/*` – Ansichten. Kindermodus (Klasse 1–4) über `body.kid`.
 
 ## Regeln
 - Vor jedem Commit: `npx tsc --noEmit`, `npm test`, `npm run build`.
 - Texte in der App auf Deutsch, kindgerecht und kurz.
-- Geplante Erweiterungen: Lernspiele (Memory, Zuordnen, 1×1-Rennen), Lernwörter-Diktat (Deutsch, Vorlesen + Eintippen), weitere Latein-Grammatik je nach Lektion (Perfekt, 3. Deklination …), KI-Schnelleingabe (Wort → Übersetzung vorschlagen), eigene Tonaufnahmen und dritte Kartenseite (Schlesisch).
+- Geplante Erweiterungen: Lernwörter-Diktat (Deutsch, Vorlesen + Eintippen), weitere Latein-Grammatik je nach Lektion (Perfekt, 3. Deklination …), KI-Schnelleingabe (Wort → Übersetzung vorschlagen), eigene Tonaufnahmen und dritte Kartenseite (Schlesisch).

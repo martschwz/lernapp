@@ -13,12 +13,13 @@ import { GrammarHub, type GrammarSection } from "./views/EnglishGrammar";
 import { Settings } from "./views/Settings";
 import { Practice } from "./views/Practice";
 import { Progress } from "./views/Progress";
+import { Games } from "./views/Games";
 import { Icon } from "./components/Icons";
 import { Toaster } from "./components/ui";
 import { PinModal } from "./components/PinModal";
 import { lockParent } from "./lib/pin";
 
-export type View = "home" | "practice" | "progress" | "today" | "exams" | "learn" | "words" | "verbs" | "grammar" | "math" | "import" | "settings" | "pick";
+export type View = "home" | "practice" | "progress" | "games" | "today" | "exams" | "learn" | "words" | "verbs" | "grammar" | "math" | "import" | "settings" | "pick";
 
 export default function App() {
   const authReady = useStore((s) => s.authReady);
@@ -57,7 +58,7 @@ export default function App() {
           <div className="topbar">
             <div className="brand"><img src={import.meta.env.BASE_URL + "icon.svg"} alt="" /><h1>Lernapp</h1></div>
             <span className={`chip ${!online ? "warn" : pending ? "" : "ok"}`} title="Synchronisation">
-              {!online ? "Offline" : pending ? "Wird gespeichert …" : "Synchronisiert"}
+              {!online ? "Offline" : pending ? "Speichert …" : "Gespeichert"}
             </span>
             {profile && <button className="who" onClick={() => go("pick")} aria-label="Profil wechseln"><span className="avatar">{profile.avatar}</span>{profile.name}</button>}
           </div>
@@ -70,6 +71,7 @@ export default function App() {
             {view === "home" && <Home profile={profile} go={go} />}
             {view === "practice" && <Practice profile={profile} go={go} />}
             {view === "progress" && <Progress profile={profile} />}
+            {view === "games" && <Games profile={profile} />}
             {view === "learn" && <Learn profile={profile} initialLanguageId={langId} onHome={() => go("home")} />}
             {view === "words" && <Words profile={profile} onLearnUnit={(u) => go("learn", { languageId: u.language_id })} />}
             {(view === "grammar" || view === "verbs") && <GrammarHub profile={profile} onHome={() => go("home")} initial={view === "verbs" ? "verbs" : section} />}
