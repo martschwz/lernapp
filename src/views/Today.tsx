@@ -5,17 +5,21 @@ import { cardsOf, isKid, progressMap } from "../lib/selectors";
 import { isDue, shuffle } from "../lib/srs";
 import { allKeys, itemFromKey } from "../lib/math";
 import { doneStations, markStationDone, planToday, type Station } from "../lib/today";
+import { gradeEstimate } from "../lib/exams";
 import { Quiz, type QuizItem, type QuizResult } from "../components/Quiz";
 import { vocabItem } from "./Vocab";
 import { pickVerbs, VerbQuiz } from "./Verbs";
 import { buildFracTasks, FracQuiz } from "./Fractions";
 import type { Task } from "../lib/fractions";
 import type { Verb } from "../lib/verbs";
+import type { LatTask } from "../lib/latin";
+import { buildLatTasks, LatinQuiz, loadLatOptions } from "./LatinGrammar";
 
 type Running =
   | { st: Station; kind: "quiz"; items: QuizItem[]; mode: "type" | "card" | "numpad"; log: { subject: string; topic: string } }
   | { st: Station; kind: "verbs"; verbs: Verb[] }
-  | { st: Station; kind: "frac"; tasks: Task[] };
+  | { st: Station; kind: "frac"; tasks: Task[] }
+  | { st: Station; kind: "latin"; tasks: LatTask[] };
 
 export function Today({ profile, onHome }: { profile: Profile; onHome: () => void }) {
   const s = useStore((x) => x);
@@ -32,11 +36,19 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
   function begin(st: Station) {
     setBetween(null);
     const pm = progressMap(getState(), profile.id);
-    if (st.kind === "vocab") {
+    if (st.kind === "examVocab") {
+      const all = cardsOf(getState(), profile.id);
+      const ids = new Set(st.cardIds);
+      const pick = all.filter((c) => ids.has(c.card.id));
+      setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all.filter((x) => x.lang.id === c.lang.id))), mode: kid ? "card" : "type",
+        log: { subject: pick[0]?.lang.name ?? "Vokabeln", topic: st.probe ? `Probetest: ${st.title}` : `Klassenarbeit: ${st.title}` } });
+    } else if (st.kind === "vocab") {
       const all = cardsOf(getState(), profile.id, { languageId: st.languageId });
       const pick = shuffle(all.filter((c) => isDue(c.p))).sort((a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, st.count);
       setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all)), mode: kid ? "card" : "type",
         log: { subject: all[0]?.lang.name ?? "Vokabeln", topic: "Heute lernen" } });
+    } else if (st.kind === "latin") {
+      setRun({ st, kind: "latin", tasks: buildLatTasks(pm, st.types, st.count, loadLatOptions(profile.id)) });
     } else if (st.kind === "verbs") {
       setRun({ st, kind: "verbs", verbs: pickVerbs(profile.id, st.count, false, true) });
     } else if (st.kind === "frac") {
@@ -63,6 +75,8 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
   if (run) {
     if (run.kind === "quiz") return <Quiz items={run.items} mode={run.mode} profileId={profile.id} log={run.log}
       onDone={(r) => finish(run.st, r, true)} onQuit={(r) => finish(run.st, r, false)} />;
+    if (run.kind === "latin") return <LatinQuiz tasks={run.tasks} profileId={profile.id} topic="Heute lernen · Grammatik"
+      onEnd={(r) => finish(run.st, r, r.right + r.wrong >= run.tasks.length)} />;
     if (run.kind === "verbs") return <VerbQuiz verbs={run.verbs} mode={kid ? "past" : "both"} profileId={profile.id}
       onEnd={(r) => finish(run.st, r, r.right + r.wrong >= run.verbs.length)} />;
     return <FracQuiz tasks={run.tasks} profileId={profile.id} topic="Heute lernen · Brüche"
@@ -79,6 +93,9 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
           <div style={{ fontSize: "2.4rem" }} aria-hidden="true">{next ? "✅" : "🏆"}</div>
           <h2>{next ? `${between.title} geschafft!` : "Für heute alles geschafft!"}</h2>
           {r && <p className="muted" style={{ margin: 0 }}>{r.right} von {r.right + r.wrong} richtig</p>}
+          {r && "probe" in between && between.probe && r.right + r.wrong > 0 && (
+            <p style={{ margin: 0 }}>Wäre das die Arbeit, entspräche das ungefähr einer <b>{gradeEstimate(r.right / (r.right + r.wrong))}</b>. (grobe Schätzung)</p>
+          )}
           {!next && total.right + total.wrong > 0 && (
             <p style={{ margin: 0 }}>Heute insgesamt: <b>{total.right} von {total.right + total.wrong}</b> richtig.{" "}
               {total.right / (total.right + total.wrong) >= 0.8 ? "Super gemacht!" : total.right / (total.right + total.wrong) >= 0.5 ? "Gut gemacht!" : "Stark, dass du drangeblieben bist. Die Fehler kommen bald wieder dran."}</p>

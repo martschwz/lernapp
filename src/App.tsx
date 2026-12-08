@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore } from "./lib/store";
-import { isKid, showVerbs } from "./lib/selectors";
+import { isKid, learnsLatin, showVerbs } from "./lib/selectors";
 import { Login } from "./views/Login";
 import { ProfilePicker } from "./views/Profiles";
 import { Home } from "./views/Home";
@@ -9,12 +9,14 @@ import { Import } from "./views/Import";
 import { MathTrainer } from "./views/Math";
 import { VerbTrainer } from "./views/Verbs";
 import { Today } from "./views/Today";
+import { Exams } from "./views/Exams";
+import { LatinGrammar } from "./views/LatinGrammar";
 import { Settings } from "./views/Settings";
 import { Toaster } from "./components/ui";
 import { PinModal } from "./components/PinModal";
 import { lockParent } from "./lib/pin";
 
-export type View = "home" | "today" | "learn" | "words" | "verbs" | "math" | "import" | "settings" | "pick";
+export type View = "home" | "today" | "exams" | "learn" | "words" | "verbs" | "grammar" | "math" | "import" | "settings" | "pick";
 
 export default function App() {
   const authReady = useStore((s) => s.authReady);
@@ -30,6 +32,7 @@ export default function App() {
   const [nonce, setNonce] = useState(0); // erzwingt Neustart einer Ansicht beim erneuten Antippen
 
   const profile = profiles.find((p) => p.id === activeId);
+  const latin = useStore((s) => (profile ? learnsLatin(s, profile.id) : false));
   useEffect(() => { document.body.classList.toggle("kid", !!profile && isKid(profile.grade)); }, [profile]);
 
   if (!authReady) return null;
@@ -42,6 +45,7 @@ export default function App() {
     ["home", "Heute"],
     ...(profile.subjects.includes("lang") ? [["learn", "Vokabeln lernen"], ["words", "Vokabeln"]] as [View, string][] : []),
     ...(showVerbs(profile) ? [["verbs", "Verben"]] as [View, string][] : []),
+    ...(latin ? [["grammar", "Latein-Grammatik"]] as [View, string][] : []),
     ...(profile.subjects.includes("math") ? [["math", "Mathe"]] as [View, string][] : []),
     ...(profile.subjects.includes("lang") ? [["import", "Hinzufügen"]] as [View, string][] : []),
     ["settings", "Eltern"],
@@ -72,6 +76,8 @@ export default function App() {
             {view === "home" && <Home profile={profile} go={go} />}
             {view === "learn" && <Learn profile={profile} initialLanguageId={langId} onHome={() => go("home")} />}
             {view === "words" && <Words profile={profile} onLearnUnit={(u) => go("learn", { languageId: u.language_id })} />}
+            {view === "grammar" && <LatinGrammar profile={profile} onHome={() => go("home")} />}
+            {view === "exams" && <Exams profile={profile} />}
             {view === "today" && <Today profile={profile} onHome={() => go("home")} />}
             {view === "verbs" && <VerbTrainer profile={profile} onHome={() => go("home")} />}
             {view === "math" && <MathTrainer profile={profile} onHome={() => go("home")} />}

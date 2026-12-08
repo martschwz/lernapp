@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import type { Activity, Card, Language, LogEntry, LogItem, Profile, Progress, TableName, Tables, Topic, Unit } from "./types";
+import type { Activity, Card, Exam, Language, LogEntry, LogItem, Profile, Progress, TableName, Tables, Topic, Unit } from "./types";
 import { dayKey, nextState } from "./srs";
 
 type Data = { [K in TableName]: Tables[K][] };
@@ -24,7 +24,7 @@ export type State = {
   online: boolean;
 };
 
-const emptyData = (): Data => ({ learn_log: [], topics: [], family_settings: [], profiles: [], languages: [], units: [], cards: [], progress: [], activity: [] });
+const emptyData = (): Data => ({ exams: [], learn_log: [], topics: [], family_settings: [], profiles: [], languages: [], units: [], cards: [], progress: [], activity: [] });
 
 let state: State = {
   session: null,
@@ -60,6 +60,7 @@ export function useStore<T>(sel: (s: State) => T): T {
 const PK: { [K in TableName]: (keyof Tables[K])[] } = {
   family_settings: ["owner"],
   learn_log: ["id"],
+  exams: ["id"],
   topics: ["id"],
   profiles: ["id"],
   languages: ["id"],
@@ -237,10 +238,10 @@ export const newId = () => crypto.randomUUID();
 /* ---------- Laden ---------- */
 const TABLES: TableName[] = ["profiles", "languages", "units", "cards", "progress", "activity"];
 // Tabellen aus späteren Datenbank-Updates: fehlen sie, läuft die App trotzdem weiter
-const OPTIONAL_TABLES: TableName[] = ["family_settings", "learn_log", "topics"];
+const OPTIONAL_TABLES: TableName[] = ["family_settings", "learn_log", "topics", "exams"];
 /** Welche Datenbank-Datei eine optionale Tabelle anlegt (für den Hinweis im Elternbereich). */
 export const MIGRATION_OF: Partial<Record<TableName, string>> = {
-  family_settings: "0002_pins.sql", learn_log: "0003_lernprotokoll.sql", topics: "0003_lernprotokoll.sql",
+  family_settings: "0002_pins.sql", learn_log: "0003_lernprotokoll.sql", topics: "0003_lernprotokoll.sql", exams: "0006_klassenarbeiten.sql",
 };
 
 async function fetchAll<K extends TableName>(t: K): Promise<Tables[K][]> {
@@ -451,4 +452,4 @@ async function refreshIfIdle() {
   await loadAll();
 }
 
-export type { Card, Language, Profile, Progress, Unit, Activity, LogEntry, LogItem, Topic };
+export type { Card, Exam, Language, Profile, Progress, Unit, Activity, LogEntry, LogItem, Topic };

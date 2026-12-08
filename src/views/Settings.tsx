@@ -10,6 +10,9 @@ import { PinSetup } from "../components/PinModal";
 import { MOODS, STATUS } from "./Tracker";
 import { fracLabel } from "./Fractions";
 import { plain } from "../lib/fractions";
+import { latTypeById } from "../lib/latin";
+import { daysUntil, readiness } from "../lib/exams";
+import { countdown, fmtDate } from "./Exams";
 
 type Tab = "family" | "profiles" | "languages" | "account";
 
@@ -103,6 +106,7 @@ function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }
   const prog = s.data.progress.filter((x) => x.profile_id === p.id);
   const weak = [...prog].filter((x) => x.wrong_count >= 2).sort((a, b) => b.wrong_count - a.wrong_count).slice(0, 6);
   const topics = s.data.topics.filter((t) => t.profile_id === p.id).sort((a, b) => a.position - b.position);
+  const exams = s.data.exams.filter((e) => e.profile_id === p.id && daysUntil(e.date) > -120).sort((a, b) => b.date.localeCompare(a.date));
   const chapters = [...new Set(topics.map((t) => t.chapter))];
   const current = topics.filter((t) => t.status === 1);
   const st = streak(new Set(acts.filter((a) => a.answers > 0).map((a) => a.day).concat(log.map((e) => dayKey(new Date(e.started_at))))));
@@ -170,6 +174,29 @@ function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }
 
       {weak.length > 0 && <div className="small">Fällt schwer: {weak.map((w) => label(w.item_key)).join(", ")}</div>}
 
+      {exams.length > 0 && (
+        <div className="grid" style={{ gap: 4 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Klassenarbeiten & Tests</span>
+          <div className="logrows">
+            {exams.map((e) => {
+              const d = daysUntil(e.date);
+              const r = readiness(s, p.id, e);
+              // Lernzeit für dieses Fach in den 14 Tagen vor der Arbeit
+              const end = new Date(e.date + "T00:00:00"), start = new Date(end); start.setDate(start.getDate() - 14);
+              const sec = log.filter((x) => x.subject === e.subject && new Date(x.started_at) >= start && new Date(x.started_at) < end).reduce((a, x) => a + x.seconds, 0);
+              return (
+                <div key={e.id} className="loghead" style={{ cursor: "default" }}>
+                  <span className="small" style={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</span>
+                  <span className="small" style={{ flex: 1, minWidth: 0 }}><b>{e.subject}</b> · {e.title}</span>
+                  <span className="small" style={{ whiteSpace: "nowrap" }}>{d >= 0 ? `${countdown(e.date)}${r !== null ? ` · ${Math.round(r * 100)} % sicher` : ""}` : `${fmtMin(sec)} gelernt`}</span>
+                  <span className="small" style={{ whiteSpace: "nowrap", fontWeight: 800 }}>{d < 0 ? (e.grade ? `Note ${e.grade}` : "Note fehlt") : ""}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {log.length > 0 && (() => {
         const shown = (day ? log.filter((e) => dayKey(new Date(e.started_at)) === day) : log).slice(0, showAll || day ? 200 : 8);
         return (
@@ -232,6 +259,7 @@ function label(key: string): string {
   if (t === "sq") return `${a}²`;
   if (t === "irr") return a;
   if (t === "frac") return fracLabel(key);
+  if (t === "lat") return `Latein: ${latTypeById(a)?.name ?? a}`;
   return key;
 }
 

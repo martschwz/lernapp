@@ -8,7 +8,7 @@ function state(extra: Partial<State["data"]> = {}): State {
   const cards = Array.from({ length: 20 }, (_, i) => ({ id: `c${i}`, unit_id: "u", term: `t${i}`, translation: `d${i}`, info: "", position: i }));
   return {
     data: {
-      profiles: [profile], family_settings: [], activity: [], learn_log: [], topics: [], progress: [],
+      profiles: [profile], family_settings: [], exams: [], activity: [], learn_log: [], topics: [], progress: [],
       languages: [{ id: "en", name: "Englisch", short: "EN", tts: null, chars: "", info_label: "", lenient: false, color: "#000", default_dir: "de" }],
       units: [{ id: "u", profile_id: "p", language_id: "en", name: "Unit 1" }], cards, ...extra,
     },
@@ -48,5 +48,35 @@ describe("Heute lernen: eigene Mengen", () => {
   it("0 schaltet die Station aus", () => {
     const p = { ...profile, grade: 3, today: { vocab: 0, math: 0 } };
     expect(planToday(state(), p).stations).toEqual([]);
+  });
+});
+
+describe("Klassenarbeiten im Tagesplan", () => {
+  const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const exam = (days: number, extra = {}) => ({ id: "x", profile_id: "p", subject: "Englisch", title: "Vokabeltest", date: inDays(days), unit_ids: ["u"], topic_ids: [], lat_types: [], grade: "", note: "", ...extra });
+  it("verteilt die Vokabeln auf die Tage bis zur Arbeit", () => {
+    const plan = planToday(state({ exams: [exam(6)] }), profile);
+    const st = plan.stations[0];
+    expect(st.kind).toBe("examVocab");
+    expect(st.count).toBe(5); // 20 Vokabeln auf 4 Tage
+    // Die normale Vokabel-Station nimmt die Arbeits-Lektion nicht doppelt
+    expect(plan.stations.some((x) => x.kind === "vocab")).toBe(false);
+  });
+  it("macht in den letzten zwei Tagen einen Probetest mit allem", () => {
+    const st = planToday(state({ exams: [exam(2)] }), profile).stations[0];
+    expect(st.kind === "examVocab" && st.probe).toBe(true);
+    expect(st.count).toBe(20);
+  });
+  it("ignoriert Arbeiten, die weiter als 14 Tage weg oder vorbei sind", () => {
+    expect(planToday(state({ exams: [exam(20)] }), profile).stations[0].kind).toBe("vocab");
+    expect(planToday(state({ exams: [exam(-1)] }), profile).stations[0].kind).toBe("vocab");
+  });
+  it("Mathe-Arbeit übernimmt die Bruch-Typen aus den Kapiteln", () => {
+    const plan = planToday(state({
+      topics: [{ id: "t", profile_id: "p", subject: "Mathe", book: "", chapter: "IV", name: "3 Brüche dividieren", position: 1, status: 0, note: "" }],
+      exams: [exam(5, { subject: "Mathe", unit_ids: [], topic_ids: ["t"] })],
+    }), profile);
+    const m = plan.stations.find((x) => x.kind === "frac");
+    expect(m && m.kind === "frac" && m.current).toEqual(["geteilt"]);
   });
 });

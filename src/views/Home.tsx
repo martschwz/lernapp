@@ -1,10 +1,13 @@
 import { useStore, type Profile } from "../lib/store";
-import { boxCounts, cardsOf, dueCount, langsOfProfile, progressMap, showVerbs } from "../lib/selectors";
+import { boxCounts, cardsOf, dueCount, langsOfProfile, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
+import { LAT_TYPES, latTypeKey } from "../lib/latin";
 import { dayKey, isDue, streak } from "../lib/srs";
 import { allKeys, TOPICS } from "../lib/math";
 import { Kasten, Tag } from "../components/ui";
 import type { View } from "../App";
 import { doneStations, planToday } from "../lib/today";
+import { daysUntil, readiness, upcomingExams } from "../lib/exams";
+import { countdown, fmtDate } from "./Exams";
 import { verbStats } from "./Verbs";
 
 export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: { languageId?: string }) => void }) {
@@ -47,6 +50,27 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
         </div>
       </section>
 
+      {!s.missingTables.includes("exams") && (() => {
+        const ups = upcomingExams(s, profile.id).filter((e) => daysUntil(e.date) <= 30);
+        return (
+          <section className="card grid" style={{ gap: 8 }}>
+            <div className="row"><h3>Klassenarbeiten & Tests</h3><span className="spacer" />
+              <button className="btn sm" onClick={() => go("exams")}>{ups.length ? "Alle anzeigen" : "+ Eintragen"}</button></div>
+            {ups.length === 0 && <span className="small muted">Keine Termine in den nächsten 4 Wochen. Trage Arbeiten ein, dann plant „Heute lernen“ die Vorbereitung.</span>}
+            {ups.map((e) => {
+              const r = readiness(s, profile.id, e);
+              return (
+                <button key={e.id} className="examrow" onClick={() => go("exams")}>
+                  <span className="chip" style={daysUntil(e.date) <= 3 ? { background: "var(--warn-bg)", color: "var(--warn)" } : undefined}>{countdown(e.date)}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}><b>{e.subject}</b> · {e.title} <span className="small muted">({fmtDate(e.date)})</span></span>
+                  {r !== null && <span className="small" style={{ fontWeight: 700 }}>{Math.round(r * 100)} %</span>}
+                </button>
+              );
+            })}
+          </section>
+        );
+      })()}
+
       <div className="grid cols-2">
         {langs.map((l) => {
           const cs = allCards.filter((c) => c.lang.id === l.id);
@@ -62,6 +86,17 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
             </section>
           );
         })}
+        {learnsLatin(s, profile.id) && (() => {
+          const started = LAT_TYPES.filter((t) => pm.has(latTypeKey(t.id)));
+          const due = started.filter((t) => isDue(pm.get(latTypeKey(t.id)))).length;
+          return (
+            <section className="card">
+              <div className="row"><Tag short="LA" color="#a8322d" /><h3>Latein-Grammatik</h3></div>
+              <p className="muted small">{started.length ? `${due} von ${started.length} Themen fällig.` : "Konjugation, Deklination, Imperativ und Präpositionen üben."}</p>
+              <button className="btn sm primary" onClick={() => go("grammar")}>Grammatik üben</button>
+            </section>
+          );
+        })()}
         {showVerbs(profile) && (() => {
           const vs = verbStats(profile.id);
           return (

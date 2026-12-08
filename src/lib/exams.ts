@@ -1,0 +1,95 @@
+// Klassenarbeiten: Countdown, Stand der Vorbereitung und Stationen für "Heute lernen".
+import type { State } from "./store";
+import type { Exam, Profile } from "./types";
+import { cardsOf, progressMap } from "./selectors";
+import { isDue, shuffle, startOfDay } from "./srs";
+import { typesForSection } from "./books";
+import { typeKey } from "./fractions";
+import { latTypeKey } from "./latin";
+
+/** Tage bis zum Termin (0 = heute, 1 = morgen). */
+export function daysUntil(date: string, now = new Date()): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return Math.round((new Date(y, m - 1, d).getTime() - startOfDay(now).getTime()) / 864e5);
+}
+export const PLAN_DAYS = 14; // ab so vielen Tagen vorher kommt die Arbeit in den Tagesplan
+export const PROBE_DAYS = 2; // die letzten Tage: Probetest mit allem
+
+export function upcomingExams(s: State, profileId: string): Exam[] {
+  return s.data.exams.filter((e) => e.profile_id === profileId && daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Was zu einer Arbeit gehört: Vokabeln, Bruch-Aufgabentypen, Latein-Grammatik, Heft-Themen. */
+export function examContent(s: State, profileId: string, e: Exam) {
+  const units = new Set(e.unit_ids);
+  const cards = cardsOf(s, profileId).filter((c) => units.has(c.unit.id));
+  const topics = s.data.topics.filter((t) => e.topic_ids.includes(t.id));
+  const fracTypes = [...new Set(topics.flatMap((t) => typesForSection(t.name)))];
+  const heft = topics.filter((t) => !typesForSection(t.name).length);
+  return { cards, topics, fracTypes, latTypes: e.lat_types, heft };
+}
+
+/** Anteil, der schon sicher sitzt (Fach 3 oder höher bzw. Kapitel "sitzt"). */
+export function readiness(s: State, profileId: string, e: Exam): number | null {
+  const pm = progressMap(s, profileId);
+  const c = examContent(s, profileId, e);
+  const parts: number[] = [
+    ...c.cards.map((x) => ((x.p?.box ?? 0) >= 3 ? 1 : 0)),
+    ...c.fracTypes.map((id) => ((pm.get(typeKey(id))?.box ?? 0) >= 3 ? 1 : 0)),
+    ...c.latTypes.map((id) => ((pm.get(latTypeKey(id))?.box ?? 0) >= 3 ? 1 : 0)),
+    ...c.heft.map((t) => (t.status === 2 ? 1 : t.status === 1 ? 0.5 : 0)),
+  ];
+  return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
+}
+
+/** Grobe Einschätzung einer Probearbeit in Schulnoten. */
+export function gradeEstimate(ratio: number): string {
+  return ratio >= 0.92 ? "1" : ratio >= 0.81 ? "2" : ratio >= 0.67 ? "3" : ratio >= 0.5 ? "4" : ratio >= 0.3 ? "5" : "6";
+}
+
+export type ExamStation =
+  | { id: string; kind: "examVocab"; title: string; detail: string; count: number; minutes: number; cardIds: string[]; probe: boolean; examId: string }
+  | { id: string; kind: "frac"; title: string; detail: string; count: number; minutes: number; current: string[]; review: string[]; probe?: boolean; examId?: string }
+  | { id: string; kind: "latin"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string };
+
+/** Stationen für alle Arbeiten in den nächsten 14 Tagen. */
+export function examStations(s: State, profile: Profile, mathCount: number): { stations: ExamStation[]; hints: string[]; examUnits: Set<string>; mathCovered: boolean } {
+  const stations: ExamStation[] = [];
+  const hints: string[] = [];
+  const examUnits = new Set<string>();
+  let mathCovered = false;
+  for (const e of upcomingExams(s, profile.id)) {
+    const days = daysUntil(e.date);
+    if (days > PLAN_DAYS || days === 0) continue;
+    const probe = days <= PROBE_DAYS;
+    const when = days === 1 ? "morgen" : `in ${days} Tagen`;
+    const c = examContent(s, profile.id, e);
+    e.unit_ids.forEach((u) => examUnits.add(u));
+
+    if (c.cards.length) {
+      let pick;
+      if (probe) pick = shuffle(c.cards).slice(0, 40);
+      else {
+        // Noch nicht Sichere gleichmäßig auf die Tage bis zur Arbeit verteilen, Fällige zuerst
+        const open = c.cards.filter((x) => (x.p?.box ?? 0) < 3 || isDue(x.p));
+        const perDay = Math.min(30, Math.max(5, Math.ceil(open.length / Math.max(1, days - PROBE_DAYS))));
+        pick = shuffle(open).sort((a, b) => Number(isDue(b.p)) - Number(isDue(a.p)) || (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, perDay);
+      }
+      if (pick.length) stations.push({ id: `exam:${e.id}:vocab`, kind: "examVocab", examId: e.id, probe, cardIds: pick.map((x) => x.card.id), count: pick.length,
+        title: `${e.title} (${when})${probe ? ": Probetest" : ""}`, detail: probe ? `${pick.length} Vokabeln aus dem ganzen Stoff` : `${pick.length} Vokabeln, die noch nicht sicher sitzen`, minutes: Math.ceil(pick.length * 0.3) });
+    }
+    if (c.fracTypes.length) {
+      mathCovered = true;
+      const n = probe ? 12 : Math.max(mathCount, 8);
+      stations.push({ id: `exam:${e.id}:math`, kind: "frac", examId: e.id, probe, current: c.fracTypes, review: [], count: n,
+        title: `${e.title} (${when})${probe ? ": Probearbeit" : ""}`, detail: probe ? `${n} gemischte Aufgaben wie in der Arbeit` : `${n} Aufgaben zum Stoff der Arbeit`, minutes: Math.ceil(n * 0.8) });
+    }
+    if (c.latTypes.length) {
+      const n = probe ? 12 : 8;
+      stations.push({ id: `exam:${e.id}:latin`, kind: "latin", examId: e.id, probe, types: c.latTypes, count: n,
+        title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.4) });
+    }
+    if (c.heft.length) hints.push(`Für „${e.title}“ im Heft wiederholen: ${c.heft.map((t) => t.name.replace(/^\d+ /, "")).join(", ")}.`);
+  }
+  return { stations, hints, examUnits, mathCovered };
+}
