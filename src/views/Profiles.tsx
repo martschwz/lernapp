@@ -84,7 +84,7 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
           <div className="fields">
             {subjects.includes("lang") && <NumberField label="Vokabeln pro Sprache" value={amt("vocab")} min={0} max={50} onChange={(n) => setAmounts({ ...amounts, vocab: n })} />}
             {subjects.includes("lang") && (grade === 0 || grade >= 5) && <NumberField label="Unregelmäßige Verben" value={amt("verbs")} min={0} max={30} onChange={(n) => setAmounts({ ...amounts, verbs: n })} />}
-            {subjects.includes("lang") && <NumberField label="Latein-Grammatik" value={amt("grammar")} min={0} max={30} onChange={(n) => setAmounts({ ...amounts, grammar: n })} />}
+            {subjects.includes("lang") && <NumberField label="Grammatik (je Sprache)" value={amt("grammar")} min={0} max={30} onChange={(n) => setAmounts({ ...amounts, grammar: n })} />}
             {subjects.includes("math") && <NumberField label="Mathe-Aufgaben" value={amt("math")} min={0} max={30} onChange={(n) => setAmounts({ ...amounts, math: n })} />}
           </div>
         )}

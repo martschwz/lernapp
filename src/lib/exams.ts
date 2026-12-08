@@ -6,6 +6,7 @@ import { isDue, shuffle, startOfDay } from "./srs";
 import { typesForSection } from "./books";
 import { typeKey } from "./fractions";
 import { latTypeKey } from "./latin";
+import { enTypeKey } from "./english";
 
 /** Tage bis zum Termin (0 = heute, 1 = morgen). */
 export function daysUntil(date: string, now = new Date()): number {
@@ -26,7 +27,10 @@ export function examContent(s: State, profileId: string, e: Exam) {
   const topics = s.data.topics.filter((t) => e.topic_ids.includes(t.id));
   const fracTypes = [...new Set(topics.flatMap((t) => typesForSection(t.name)))];
   const heft = topics.filter((t) => !typesForSection(t.name).length);
-  return { cards, topics, fracTypes, latTypes: e.lat_types, heft };
+  // Grammatik-Themen liegen im Feld lat_types; Englisch mit Vorsilbe "en:"
+  const latTypes = e.lat_types.filter((x) => !x.startsWith("en:"));
+  const enTypes = e.lat_types.filter((x) => x.startsWith("en:")).map((x) => x.slice(3));
+  return { cards, topics, fracTypes, latTypes, enTypes, heft };
 }
 
 /** Anteil, der schon sicher sitzt (Fach 3 oder höher bzw. Kapitel "sitzt"). */
@@ -37,6 +41,7 @@ export function readiness(s: State, profileId: string, e: Exam): number | null {
     ...c.cards.map((x) => ((x.p?.box ?? 0) >= 3 ? 1 : 0)),
     ...c.fracTypes.map((id) => ((pm.get(typeKey(id))?.box ?? 0) >= 3 ? 1 : 0)),
     ...c.latTypes.map((id) => ((pm.get(latTypeKey(id))?.box ?? 0) >= 3 ? 1 : 0)),
+    ...c.enTypes.map((id) => ((pm.get(enTypeKey(id))?.box ?? 0) >= 3 ? 1 : 0)),
     ...c.heft.map((t) => (t.status === 2 ? 1 : t.status === 1 ? 0.5 : 0)),
   ];
   return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
@@ -50,7 +55,8 @@ export function gradeEstimate(ratio: number): string {
 export type ExamStation =
   | { id: string; kind: "examVocab"; title: string; detail: string; count: number; minutes: number; cardIds: string[]; probe: boolean; examId: string }
   | { id: string; kind: "frac"; title: string; detail: string; count: number; minutes: number; current: string[]; review: string[]; probe?: boolean; examId?: string }
-  | { id: string; kind: "latin"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string };
+  | { id: string; kind: "latin"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
+  | { id: string; kind: "english"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string };
 
 /** Stationen für alle Arbeiten in den nächsten 14 Tagen. */
 export function examStations(s: State, profile: Profile, mathCount: number): { stations: ExamStation[]; hints: string[]; examUnits: Set<string>; mathCovered: boolean } {
@@ -88,6 +94,11 @@ export function examStations(s: State, profile: Profile, mathCount: number): { s
       const n = probe ? 12 : 8;
       stations.push({ id: `exam:${e.id}:latin`, kind: "latin", examId: e.id, probe, types: c.latTypes, count: n,
         title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.4) });
+    }
+    if (c.enTypes.length) {
+      const n = probe ? 12 : 8;
+      stations.push({ id: `exam:${e.id}:english`, kind: "english", examId: e.id, probe, types: c.enTypes, count: n,
+        title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.5) });
     }
     if (c.heft.length) hints.push(`Für „${e.title}“ im Heft wiederholen: ${c.heft.map((t) => t.name.replace(/^\d+ /, "")).join(", ")}.`);
   }

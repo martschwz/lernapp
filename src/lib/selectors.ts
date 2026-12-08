@@ -51,3 +51,8 @@ export const showVerbs = (p: { subjects: string[]; grade: number }) => p.subject
 export function learnsLatin(s: State, profileId: string): boolean {
   return langsOfProfile(s, profileId).some((l) => l.short.toUpperCase() === "LA" || /latein/i.test(l.name));
 }
+
+/** Lernt dieses Profil Englisch? */
+export function learnsEnglish(s: State, profileId: string): boolean {
+  return langsOfProfile(s, profileId).some((l) => l.short.toUpperCase() === "EN" || /englisch|english/i.test(l.name));
+}

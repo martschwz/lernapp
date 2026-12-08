@@ -2,7 +2,8 @@
 // Wiederholungsmix: aktuelles Mathe-Thema (im Kapitel-Tracker "wird geübt") plus ältere Themen.
 import type { State } from "./store";
 import type { Profile, TodaySettings } from "./types";
-import { cardsOf, isKid, langsOfProfile, learnsLatin, progressMap, showVerbs } from "./selectors";
+import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showVerbs } from "./selectors";
+import { EN_TYPES, enTypeKey } from "./english";
 import { LAT_TYPES, latTypeKey } from "./latin";
 import { dayKey, isDue } from "./srs";
 import { typeKey, TYPES } from "./fractions";
@@ -17,6 +18,7 @@ export type Station =
   | { id: string; kind: "frac"; title: string; detail: string; count: number; minutes: number; current: string[]; review: string[]; probe?: boolean; examId?: string }
   | { id: string; kind: "times"; title: string; detail: string; count: number; minutes: number }
   | { id: string; kind: "latin"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
+  | { id: string; kind: "english"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
   | ExamStation;
 
 export type Plan = { stations: Station[]; hints: string[] };
@@ -57,6 +59,13 @@ export function planToday(s: State, profile: Profile): Plan {
     const due = started.filter((id) => isDue(pm.get(latTypeKey(id))));
     if (due.length) stations.push({ id: "latin", kind: "latin", title: "Latein: Grammatik", types: due, count: amounts.grammar,
       detail: due.map((id) => LAT_TYPES.find((t) => t.id === id)!.name).join(", "), minutes: Math.ceil(amounts.grammar * 0.4) });
+  }
+
+  // 2c) Englisch-Grammatik: begonnene Themen, fällige zuerst
+  if (amounts.grammar && learnsEnglish(s, profile.id)) {
+    const due = EN_TYPES.map((t) => t.id).filter((id) => pm.has(enTypeKey(id)) && isDue(pm.get(enTypeKey(id))));
+    if (due.length) stations.push({ id: "english", kind: "english", title: "Englisch: Grammatik", types: due, count: amounts.grammar,
+      detail: due.map((id) => EN_TYPES.find((t) => t.id === id)!.name).join(", "), minutes: Math.ceil(amounts.grammar * 0.5) });
   }
 
   // 3) Mathe

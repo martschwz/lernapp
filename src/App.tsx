@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import { useStore } from "./lib/store";
-import { isKid, learnsLatin, showVerbs } from "./lib/selectors";
+import { isKid, learnsEnglish, learnsLatin, showVerbs } from "./lib/selectors";
 import { Login } from "./views/Login";
 import { ProfilePicker } from "./views/Profiles";
 import { Home } from "./views/Home";
 import { Learn, Words } from "./views/Vocab";
 import { Import } from "./views/Import";
 import { MathTrainer } from "./views/Math";
-import { VerbTrainer } from "./views/Verbs";
 import { Today } from "./views/Today";
 import { Exams } from "./views/Exams";
-import { LatinGrammar } from "./views/LatinGrammar";
+import { GrammarHub, type GrammarSection } from "./views/EnglishGrammar";
 import { Settings } from "./views/Settings";
 import { Toaster } from "./components/ui";
 import { PinModal } from "./components/PinModal";
@@ -29,23 +28,23 @@ export default function App() {
   const online = useStore((s) => s.online);
   const [view, setView] = useState<View>("home");
   const [langId, setLangId] = useState<string | undefined>();
+  const [section, setSection] = useState<GrammarSection | undefined>();
   const [nonce, setNonce] = useState(0); // erzwingt Neustart einer Ansicht beim erneuten Antippen
 
   const profile = profiles.find((p) => p.id === activeId);
-  const latin = useStore((s) => (profile ? learnsLatin(s, profile.id) : false));
+  const grammar = useStore((s) => (profile ? learnsLatin(s, profile.id) || learnsEnglish(s, profile.id) || showVerbs(profile) : false));
   useEffect(() => { document.body.classList.toggle("kid", !!profile && isKid(profile.grade)); }, [profile]);
 
   if (!authReady) return null;
   if (!session) return <><Login /><Toaster /></>;
   if (!loaded) return <main className="wrap"><div className="card narrow">Wird geladen …</div></main>;
 
-  const go = (v: View, opts?: { languageId?: string }) => { if (v !== "settings") lockParent(); setLangId(opts?.languageId); setView(v); setNonce((n) => n + 1); window.scrollTo(0, 0); };
+  const go = (v: View, opts?: { languageId?: string; section?: GrammarSection }) => { if (v !== "settings") lockParent(); setLangId(opts?.languageId); setSection(opts?.section); setView(v); setNonce((n) => n + 1); window.scrollTo(0, 0); };
   const showPicker = !profile || view === "pick";
   const tabs: [View, string][] = profile ? [
     ["home", "Heute"],
     ...(profile.subjects.includes("lang") ? [["learn", "Vokabeln lernen"], ["words", "Vokabeln"]] as [View, string][] : []),
-    ...(showVerbs(profile) ? [["verbs", "Verben"]] as [View, string][] : []),
-    ...(latin ? [["grammar", "Latein-Grammatik"]] as [View, string][] : []),
+    ...(grammar ? [["grammar", "Grammatik"]] as [View, string][] : []),
     ...(profile.subjects.includes("math") ? [["math", "Mathe"]] as [View, string][] : []),
     ...(profile.subjects.includes("lang") ? [["import", "Hinzufügen"]] as [View, string][] : []),
     ["settings", "Eltern"],
@@ -76,10 +75,9 @@ export default function App() {
             {view === "home" && <Home profile={profile} go={go} />}
             {view === "learn" && <Learn profile={profile} initialLanguageId={langId} onHome={() => go("home")} />}
             {view === "words" && <Words profile={profile} onLearnUnit={(u) => go("learn", { languageId: u.language_id })} />}
-            {view === "grammar" && <LatinGrammar profile={profile} onHome={() => go("home")} />}
+            {(view === "grammar" || view === "verbs") && <GrammarHub profile={profile} onHome={() => go("home")} initial={view === "verbs" ? "verbs" : section} />}
             {view === "exams" && <Exams profile={profile} />}
             {view === "today" && <Today profile={profile} onHome={() => go("home")} />}
-            {view === "verbs" && <VerbTrainer profile={profile} onHome={() => go("home")} />}
             {view === "math" && <MathTrainer profile={profile} onHome={() => go("home")} />}
             {view === "import" && <Import profile={profile} onSaved={() => go("words")} />}
             {view === "settings" && <Settings />}

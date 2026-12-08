@@ -215,3 +215,4 @@ details.unit .body { padding: 0 16px 16px; display: grid; gap: 10px; }
 .stmark { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; color: var(--good); flex-shrink: 0; }
 .stations li.done .stmark { border-color: var(--good); background: var(--surface); }
 .examrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; cursor: pointer; color: inherit; font: inherit; }
+.flash .q.sentence { font-size: clamp(1.15rem, 4.5vw, 1.6rem); font-weight: 700; line-height: 1.35; }

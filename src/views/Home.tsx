@@ -1,16 +1,18 @@
 import { useStore, type Profile } from "../lib/store";
-import { boxCounts, cardsOf, dueCount, langsOfProfile, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
+import { boxCounts, cardsOf, dueCount, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
 import { LAT_TYPES, latTypeKey } from "../lib/latin";
 import { dayKey, isDue, streak } from "../lib/srs";
 import { allKeys, TOPICS } from "../lib/math";
 import { Kasten, Tag } from "../components/ui";
 import type { View } from "../App";
+import type { GrammarSection } from "./EnglishGrammar";
+import { EN_TYPES, enTypeKey } from "../lib/english";
 import { doneStations, planToday } from "../lib/today";
 import { daysUntil, readiness, upcomingExams } from "../lib/exams";
 import { countdown, fmtDate } from "./Exams";
 import { verbStats } from "./Verbs";
 
-export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: { languageId?: string }) => void }) {
+export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: { languageId?: string; section?: GrammarSection }) => void }) {
   const s = useStore((x) => x);
   const acts = s.data.activity.filter((a) => a.profile_id === profile.id && a.answers > 0);
   const today = acts.find((a) => a.day === dayKey())?.answers ?? 0;
@@ -86,6 +88,17 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
             </section>
           );
         })}
+        {learnsEnglish(s, profile.id) && (() => {
+          const started = EN_TYPES.filter((t) => pm.has(enTypeKey(t.id)));
+          const due = started.filter((t) => isDue(pm.get(enTypeKey(t.id)))).length;
+          return (
+            <section className="card">
+              <div className="row"><Tag short="EN" color="#1f7a8c" /><h3>Englisch-Grammatik</h3></div>
+              <p className="muted small">{started.length ? `${due} von ${started.length} Themen fällig.` : "simple past, present perfect, Steigerung, Adverbien und mehr üben."}</p>
+              <button className="btn sm primary" onClick={() => go("grammar", { section: "en" })}>Grammatik üben</button>
+            </section>
+          );
+        })()}
         {learnsLatin(s, profile.id) && (() => {
           const started = LAT_TYPES.filter((t) => pm.has(latTypeKey(t.id)));
           const due = started.filter((t) => isDue(pm.get(latTypeKey(t.id)))).length;
@@ -93,7 +106,7 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
             <section className="card">
               <div className="row"><Tag short="LA" color="#a8322d" /><h3>Latein-Grammatik</h3></div>
               <p className="muted small">{started.length ? `${due} von ${started.length} Themen fällig.` : "Konjugation, Deklination, Imperativ und Präpositionen üben."}</p>
-              <button className="btn sm primary" onClick={() => go("grammar")}>Grammatik üben</button>
+              <button className="btn sm primary" onClick={() => go("grammar", { section: "la" })}>Grammatik üben</button>
             </section>
           );
         })()}
@@ -103,7 +116,7 @@ export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: {
             <section className="card">
               <div className="row"><Tag short="EN" color="#1f7a8c" /><h3>Unregelmäßige Verben</h3></div>
               <p className="muted small">{vs.started ? `${vs.due} Verben fällig, ${vs.started} schon geübt.` : "go – went – gone: Hier übst du die unregelmäßigen Verben."}</p>
-              <button className="btn sm primary" onClick={() => go("verbs")}>Verben üben</button>
+              <button className="btn sm primary" onClick={() => go("grammar", { section: "verbs" })}>Verben üben</button>
             </section>
           );
         })()}

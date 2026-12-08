@@ -4,6 +4,7 @@ import { newId, remove, upsert, useStore, type Exam, type Profile } from "../lib
 import { langsOfProfile } from "../lib/selectors";
 import { daysUntil, readiness } from "../lib/exams";
 import { LAT_TYPES } from "../lib/latin";
+import { EN_TYPES } from "../lib/english";
 import { ensureParent } from "../lib/pin";
 import { Confirm, toast } from "../components/ui";
 
@@ -88,6 +89,7 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
   const myTopics = s.data.topics.filter((t) => t.profile_id === profile.id && t.subject === "Mathe").sort((a, b) => a.position - b.position);
   const chapters = [...new Set(myTopics.map((t) => t.chapter))];
   const isLatin = !!lang && (lang.short.toUpperCase() === "LA" || /latein/i.test(lang.name));
+  const isEnglish = !!lang && (lang.short.toUpperCase() === "EN" || /englisch|english/i.test(lang.name));
   const toggle = (list: string[], set: (x: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
   function save(ev: React.FormEvent) {
@@ -95,7 +97,8 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
     if (!title.trim() || !date) return toast("Bitte Titel und Datum angeben");
     upsert("exams", [{
       ...(exam ?? { id: newId(), grade: "" }), profile_id: profile.id, subject, title: title.trim(), date, note: note.trim(),
-      unit_ids: lang ? units : [], topic_ids: subject === "Mathe" ? topics : [], lat_types: isLatin ? lat : [],
+      unit_ids: lang ? units : [], topic_ids: subject === "Mathe" ? topics : [],
+      lat_types: isLatin ? lat.filter((x) => !x.startsWith("en:")) : isEnglish ? lat.filter((x) => x.startsWith("en:")) : [],
     } as Exam]);
     toast(exam ? "Gespeichert" : "Termin eingetragen");
     onDone();
@@ -120,6 +123,12 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
         <div className="grid" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 700 }}>Welche Grammatik kommt dran?</span>
           <div className="typechips">{LAT_TYPES.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(t.id)} onClick={() => toggle(lat, setLat, t.id)}>{t.name}</button>)}</div>
+        </div>
+      )}
+      {isEnglish && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Welche Grammatik kommt dran?</span>
+          <div className="typechips">{EN_TYPES.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`en:${t.id}`)} onClick={() => toggle(lat, setLat, `en:${t.id}`)}>{t.name}</button>)}</div>
         </div>
       )}
       {subject === "Mathe" && (

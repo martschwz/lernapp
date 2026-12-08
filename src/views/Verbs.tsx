@@ -16,7 +16,7 @@ const FIELDS: Record<Mode, Field[]> = { past: ["past"], both: ["past", "part"], 
 const shown = (s: string) => s.replace(/\//g, " / ");
 const saying = (v: Verb) => [v.inf, v.past, v.part].map((s) => s.split("/")[0].replace(/\s*\(.*\)/, "")).join(", ");
 
-export function VerbTrainer({ profile, onHome }: { profile: Profile; onHome: () => void }) {
+export function VerbTrainer({ profile, onHome, header }: { profile: Profile; onHome: () => void; header?: React.ReactNode }) {
   const s = useStore((x) => x);
   const kid = profile.grade > 0 && profile.grade <= 6;
   const [list, setList] = useState<"basic" | "all">(kid ? "basic" : "all");
@@ -45,6 +45,7 @@ export function VerbTrainer({ profile, onHome }: { profile: Profile; onHome: () 
 
   return (
     <div className="grid narrow">
+      {header}
       <section className="card grid">
         <div className="row"><Tag short="EN" color="#1f7a8c" /><h2>Unregelmäßige Verben</h2></div>
         <div className="grid" style={{ gap: 6 }}><span className="small muted" style={{ fontWeight: 700 }}>Welche Verben?</span>

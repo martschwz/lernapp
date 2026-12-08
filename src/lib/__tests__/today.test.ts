@@ -80,3 +80,18 @@ describe("Klassenarbeiten im Tagesplan", () => {
     expect(m && m.kind === "frac" && m.current).toEqual(["geteilt"]);
   });
 });
+
+describe("Englisch-Grammatik", () => {
+  it("Klassenarbeit mit Englisch-Grammatik bekommt eine eigene Station", () => {
+    const d = new Date(); d.setDate(d.getDate() + 6);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const ex = { id: "x", profile_id: "p", subject: "Englisch", title: "Test", date, unit_ids: [], topic_ids: [], lat_types: ["en:past_reg", "en:compare"], grade: "", note: "" };
+    const st = planToday(state({ exams: [ex] }), profile).stations.find((x) => x.kind === "english");
+    expect(st && st.kind === "english" && st.types).toEqual(["past_reg", "compare"]);
+  });
+  it("begonnene, fällige Themen kommen in den Tagesplan", () => {
+    const st = planToday(state({ progress: [{ profile_id: "p", item_key: "eng:adverb", box: 1, due: "2000-01-01T00:00:00Z", right_count: 0, wrong_count: 1 }] }), profile)
+      .stations.find((x) => x.kind === "english");
+    expect(st && st.kind === "english" && st.types).toEqual(["adverb"]);
+  });
+});
