@@ -42,7 +42,7 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
   const todayMissing = useStore((st) => st.missingFiles.includes("0005_heute_einstellungen.sql"));
   const base = todayAmounts({ ...(profile ?? { grade: 6 }), grade, today: profile?.today } as Profile);
   const [amounts, setAmounts] = useState<TodaySettings>(profile?.today ?? {});
-  const amt = (k: keyof TodaySettings) => amounts[k] ?? base[k];
+  const amt = (k: "vocab" | "verbs" | "math" | "grammar") => amounts[k] ?? base[k];
   const [pinHash, setPinHash] = useState<string | null | undefined>(profile?.pin_hash);
   const [settingPin, setSettingPin] = useState(false);
   const toggle = (s: string) => setSubjects((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]));
@@ -89,6 +89,18 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
           </div>
         )}
       </div>
+      {!todayMissing && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Belohnungsziel für die Woche (freiwillig)</span>
+          <div className="fields">
+            <label className="f">Belohnung<input type="text" value={amounts.reward?.text ?? ""} placeholder="z. B. Kinoabend"
+              onChange={(e) => setAmounts({ ...amounts, reward: { text: e.target.value, days: amounts.reward?.days ?? 5 } })} /></label>
+            <NumberField label="Lerntage pro Woche" value={amounts.reward?.days ?? 5} min={1} max={7}
+              onChange={(n) => setAmounts({ ...amounts, reward: { text: amounts.reward?.text ?? "", days: n } })} />
+          </div>
+          <span className="small muted">Erscheint auf der Startseite. Gezählt werden Tage von Montag bis Sonntag, an denen gelernt wurde.</span>
+        </div>
+      )}
       {!schemaOutdated && (
         settingPin ? (
           <PinSetup title={`PIN für ${name || "dieses Profil"}`} onCancel={() => setSettingPin(false)}

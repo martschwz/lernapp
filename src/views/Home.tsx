@@ -1,142 +1,216 @@
+// Startseite: "Heute lernen" im Mittelpunkt, darunter nächste Arbeit, Fächer und Belohnungsziel.
+// Für Klasse 1–4 eine eigene, einfachere Startseite mit großen Knöpfen und Vorlesen.
+import { useState } from "react";
 import { useStore, type Profile } from "../lib/store";
-import { boxCounts, cardsOf, dueCount, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
-import { LAT_TYPES, latTypeKey } from "../lib/latin";
-import { dayKey, isDue, streak } from "../lib/srs";
-import { allKeys, TOPICS } from "../lib/math";
-import { Kasten, Tag } from "../components/ui";
-import type { View } from "../App";
-import type { GrammarSection } from "./EnglishGrammar";
-import { EN_TYPES, enTypeKey } from "../lib/english";
+import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
+import { isDue, streak } from "../lib/srs";
 import { doneStations, planToday } from "../lib/today";
 import { daysUntil, readiness, upcomingExams } from "../lib/exams";
-import { countdown, fmtDate } from "./Exams";
-import { verbStats } from "./Verbs";
+import { daysThisWeek, learnDays, stickers } from "../lib/rewards";
+import { allKeys } from "../lib/math";
+import { EN_TYPES, enTypeKey } from "../lib/english";
+import { LAT_TYPES, latTypeKey } from "../lib/latin";
+import { TYPES as FRAC_TYPES, typeKey } from "../lib/fractions";
+import { typesForSection } from "../lib/books";
+import { speak } from "../lib/speech";
+import { Icon, Ring } from "../components/Icons";
+import { StickerBadge } from "./Progress";
+import { countdown } from "./Exams";
+import type { View } from "../App";
+import type { GrammarSection } from "./EnglishGrammar";
 
-export function Home({ profile, go }: { profile: Profile; go: (v: View, opts?: { languageId?: string; section?: GrammarSection }) => void }) {
+type Go = (v: View, opts?: { languageId?: string; section?: GrammarSection }) => void;
+const DATE = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" });
+
+export function Home({ profile, go }: { profile: Profile; go: Go }) {
+  return isKid(profile.grade) ? <KidHome profile={profile} go={go} /> : <TeenHome profile={profile} go={go} />;
+}
+
+function useHomeData(profile: Profile) {
   const s = useStore((x) => x);
-  const acts = s.data.activity.filter((a) => a.profile_id === profile.id && a.answers > 0);
-  const today = acts.find((a) => a.day === dayKey())?.answers ?? 0;
-  const st = streak(new Set(acts.map((a) => a.day)));
-  const langs = profile.subjects.includes("lang") ? langsOfProfile(s, profile.id) : [];
-  const allCards = cardsOf(s, profile.id);
-  const vocabDue = dueCount(allCards.map((c) => c.p));
-  const pm = progressMap(s, profile.id);
-  const mathTopics = profile.subjects.includes("math") ? TOPICS.filter((t) => t.id !== "plusminus" && (profile.grade === 0 || profile.grade >= t.minGrade)) : [];
-  const mathStarted = mathTopics.map((t) => ({ t, keys: allKeys(t.id) })).filter((x) => x.keys.some((k) => pm.has(k)));
-  const mathDue = mathStarted.reduce((n, x) => n + x.keys.filter((k) => pm.has(k) && isDue(pm.get(k))).length, 0);
-  const sure = [...pm.values()].filter((p) => p.box >= 5).length;
-  const goal = profile.daily_goal || 20;
   const plan = planToday(s, profile);
-  const doneIds = doneStations(profile.id);
-  const todayDone = plan.stations.filter((x) => doneIds.includes(x.id)).length;
-  const todayMin = Math.round(s.data.learn_log.filter((e) => e.profile_id === profile.id && dayKey(new Date(e.started_at)) === dayKey()).reduce((n, e) => n + e.seconds, 0) / 60);
+  const done = doneStations(profile.id);
+  const doneN = plan.stations.filter((x) => done.includes(x.id)).length;
+  const open = plan.stations.filter((x) => !done.includes(x.id));
+  const st = streak(learnDays(s, profile.id));
+  const reward = profile.today?.reward;
+  const week = daysThisWeek(s, profile.id);
+  return { s, plan, done, doneN, open, st, reward, week };
+}
+
+function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
+  const { s, plan, done, doneN, open, st, reward, week } = useHomeData(profile);
+  const pm = progressMap(s, profile.id);
+  const exam = s.missingTables.includes("exams") ? undefined : upcomingExams(s, profile.id).find((e) => daysUntil(e.date) <= 30);
+  const minutes = open.reduce((n, x) => n + x.minutes, 0);
+  const langs = profile.subjects.includes("lang") ? langsOfProfile(s, profile.id) : [];
+  const grammarDue = [
+    ...(learnsEnglish(s, profile.id) ? EN_TYPES.map((t) => enTypeKey(t.id)) : []),
+    ...(learnsLatin(s, profile.id) ? LAT_TYPES.map((t) => latTypeKey(t.id)) : []),
+  ].filter((k) => pm.has(k) && isDue(pm.get(k))).length;
+  const hasGrammar = learnsEnglish(s, profile.id) || learnsLatin(s, profile.id) || showVerbs(profile);
+  const current = s.data.topics.find((t) => t.profile_id === profile.id && t.status === 1 && typesForSection(t.name).length);
+  const fracDue = FRAC_TYPES.filter((t) => pm.has(typeKey(t.id)) && isDue(pm.get(typeKey(t.id)))).length;
+
+  const tiles: { short: string; name: string; info: string; tint: string; ink: string; onClick: () => void }[] = [
+    ...langs.map((l) => {
+      const due = cardsOf(s, profile.id, { languageId: l.id }).filter((c) => isDue(c.p)).length;
+      return { short: l.short, name: l.name, info: due ? `${due} Wörter fällig` : "alles wiederholt", tint: `color-mix(in srgb, ${l.color} 16%, var(--surface))`, ink: l.color, onClick: () => go("learn", { languageId: l.id }) };
+    }),
+    ...(hasGrammar ? [{ short: "Gr", name: "Grammatik", info: grammarDue ? `${grammarDue} Themen fällig` : "Englisch, Verben, Latein", tint: "var(--tint-purple)", ink: "var(--ink-purple)", onClick: () => go("grammar") }] : []),
+    ...(profile.subjects.includes("math") ? [{ short: "½", name: "Mathe", info: current ? current.name.replace(/^\d+ /, "") : fracDue ? `${fracDue} Themen fällig` : "Brüche, 1×1, Buch", tint: "var(--tint-blue)", ink: "var(--accent)", onClick: () => go("math") }] : []),
+  ];
 
   return (
-    <div className="grid">
-      <section className="card row" style={{ gap: 16 }}>
-        <div style={{ flex: 1, minWidth: 220 }}>
-          <h2>Hallo {profile.name}!</h2>
-          <p className="muted" style={{ margin: ".3rem 0 0" }}>
-            {vocabDue + mathDue > 0 ? <>Heute sind <b>{vocabDue + mathDue} Aufgaben</b> fällig.</> : today >= goal ? "Tagesziel geschafft. Super!" : "Alles wiederholt. Du kannst Neues lernen."}
-          </p>
-          <div className="goal" aria-label="Tagesziel"><i style={{ width: `${Math.min(100, (today / goal) * 100)}%` }} /></div>
-          <div className="small muted" style={{ marginTop: 4 }}>Tagesziel: {today} von {goal}{todayMin ? ` · heute ${todayMin} min gelernt` : ""}</div>
+    <div className="grid home">
+      <div className="hello">
+        <span className="avatar big">{profile.avatar}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="small muted" style={{ fontWeight: 700 }}>{DATE.format(new Date())}</div>
+          <h2 className="hello-name">Hallo {profile.name}!</h2>
         </div>
-        <div className="grid" style={{ gap: 8, justifyItems: "start" }}>
-          <button className="btn primary big" onClick={() => go("today")}>{todayDone === plan.stations.length && plan.stations.length ? "✓ Heute geschafft" : "Heute lernen"}</button>
-          {plan.stations.length > 0 && <span className="small muted">{todayDone} von {plan.stations.length} Stationen geschafft</span>}
+        {st > 0 && <span className="streak"><Icon name="flame" size={18} />{st === 1 ? "1 Tag" : `${st} Tage`}</span>}
+      </div>
+
+      <section className="todaycard">
+        <div className="row" style={{ gap: 16, flexWrap: "nowrap" }}>
+          <Ring done={doneN} total={plan.stations.length} />
+          <div style={{ minWidth: 0 }}>
+            <div className="todaytitle">Heute lernen</div>
+            <div className="todaysub">
+              {!plan.stations.length ? "Heute ist nichts fällig. Super!" : open.length ? `Noch ${open.length} ${open.length === 1 ? "Station" : "Stationen"}, etwa ${minutes} Minuten` : "Alles geschafft für heute!"}
+            </div>
+          </div>
         </div>
-        <div className="stats">
-          <div className="stat"><b>{st}</b><span>{st === 1 ? "Tag" : "Tage"} am Stück</span></div>
-          <div className="stat"><b>{sure}</b><span>sitzen sicher</span></div>
-        </div>
+        {plan.stations.length > 0 && (
+          <div className="stchips">
+            {plan.stations.map((x) => (
+              <span key={x.id} className={done.includes(x.id) ? "done" : x === open[0] ? "next" : ""}>{x.title.split(/[:(]/)[0].trim()} · {x.count}</span>
+            ))}
+          </div>
+        )}
+        <button className="todaybtn" onClick={() => (open.length ? go("today") : go("practice"))}>
+          {!plan.stations.length || !open.length ? "Freiwillig üben" : doneN ? "Weiter lernen" : "Los geht's"}
+        </button>
       </section>
 
-      {!s.missingTables.includes("exams") && (() => {
-        const ups = upcomingExams(s, profile.id).filter((e) => daysUntil(e.date) <= 30);
+      {exam && (() => {
+        const r = readiness(s, profile.id, exam);
         return (
-          <section className="card grid" style={{ gap: 8 }}>
-            <div className="row"><h3>Klassenarbeiten & Tests</h3><span className="spacer" />
-              <button className="btn sm" onClick={() => go("exams")}>{ups.length ? "Alle anzeigen" : "+ Eintragen"}</button></div>
-            {ups.length === 0 && <span className="small muted">Keine Termine in den nächsten 4 Wochen. Trage Arbeiten ein, dann plant „Heute lernen“ die Vorbereitung.</span>}
-            {ups.map((e) => {
-              const r = readiness(s, profile.id, e);
-              return (
-                <button key={e.id} className="examrow" onClick={() => go("exams")}>
-                  <span className="chip" style={daysUntil(e.date) <= 3 ? { background: "var(--warn-bg)", color: "var(--warn)" } : undefined}>{countdown(e.date)}</span>
-                  <span style={{ flex: 1, minWidth: 0 }}><b>{e.subject}</b> · {e.title} <span className="small muted">({fmtDate(e.date)})</span></span>
-                  {r !== null && <span className="small" style={{ fontWeight: 700 }}>{Math.round(r * 100)} %</span>}
-                </button>
-              );
-            })}
-          </section>
+          <button className="infocard" onClick={() => go("exams")}>
+            <span className="iconbox warm"><Icon name="calendar" /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{exam.title}</b>
+              <span className="small muted" style={{ display: "block" }}>{exam.subject} · {countdown(exam.date)}</span>
+              {r !== null && <span className="goal" style={{ display: "block" }}><i style={{ width: `${Math.round(r * 100)}%` }} /></span>}
+            </span>
+            {r !== null && <b style={{ color: "var(--good)" }}>{Math.round(r * 100)} %</b>}
+          </button>
         );
       })()}
 
-      <div className="grid cols-2">
-        {langs.map((l) => {
-          const cs = allCards.filter((c) => c.lang.id === l.id);
-          const d = dueCount(cs.map((c) => c.p));
-          return (
-            <section className="card" key={l.id}>
-              <div className="row"><Tag short={l.short} color={l.color} /><h3>{l.name}</h3><span className="spacer" /><span className="small muted">{cs.length} Vokabeln</span></div>
-              <Kasten counts={boxCounts(cs.map((c) => c.p))} />
-              <div className="row" style={{ marginTop: 14 }}>
-                <span className="small"><b>{d}</b> fällig</span><span className="spacer" />
-                <button className="btn sm primary" disabled={!d} onClick={() => go("learn", { languageId: l.id })}>{l.name} üben</button>
-              </div>
-            </section>
-          );
-        })}
-        {learnsEnglish(s, profile.id) && (() => {
-          const started = EN_TYPES.filter((t) => pm.has(enTypeKey(t.id)));
-          const due = started.filter((t) => isDue(pm.get(enTypeKey(t.id)))).length;
-          return (
-            <section className="card">
-              <div className="row"><Tag short="EN" color="#1f7a8c" /><h3>Englisch-Grammatik</h3></div>
-              <p className="muted small">{started.length ? `${due} von ${started.length} Themen fällig.` : "simple past, present perfect, Steigerung, Adverbien und mehr üben."}</p>
-              <button className="btn sm primary" onClick={() => go("grammar", { section: "en" })}>Grammatik üben</button>
-            </section>
-          );
-        })()}
-        {learnsLatin(s, profile.id) && (() => {
-          const started = LAT_TYPES.filter((t) => pm.has(latTypeKey(t.id)));
-          const due = started.filter((t) => isDue(pm.get(latTypeKey(t.id)))).length;
-          return (
-            <section className="card">
-              <div className="row"><Tag short="LA" color="#a8322d" /><h3>Latein-Grammatik</h3></div>
-              <p className="muted small">{started.length ? `${due} von ${started.length} Themen fällig.` : "Konjugation, Deklination, Imperativ und Präpositionen üben."}</p>
-              <button className="btn sm primary" onClick={() => go("grammar", { section: "la" })}>Grammatik üben</button>
-            </section>
-          );
-        })()}
-        {showVerbs(profile) && (() => {
-          const vs = verbStats(profile.id);
-          return (
-            <section className="card">
-              <div className="row"><Tag short="EN" color="#1f7a8c" /><h3>Unregelmäßige Verben</h3></div>
-              <p className="muted small">{vs.started ? `${vs.due} Verben fällig, ${vs.started} schon geübt.` : "go – went – gone: Hier übst du die unregelmäßigen Verben."}</p>
-              <button className="btn sm primary" onClick={() => go("grammar", { section: "verbs" })}>Verben üben</button>
-            </section>
-          );
-        })()}
-        {profile.subjects.includes("math") && (
-          <section className="card">
-            <div className="row"><Tag short="×" color="var(--accent)" /><h3>Mathe</h3></div>
-            <p className="muted small">{mathStarted.length ? `${mathDue} Aufgaben fällig in ${mathStarted.map((x) => x.t.name).join(", ")}.` : "Noch nicht angefangen. Starte mit dem 1×1!"}</p>
-            <button className="btn sm primary" onClick={() => go("math")}>Mathe üben</button>
-          </section>
-        )}
-      </div>
-
+      {tiles.length > 0 && (
+        <div className="tiles">
+          {tiles.map((t) => (
+            <button key={t.name} className="tile" onClick={t.onClick}>
+              <span className="tileicon" style={{ background: t.tint, color: t.ink }}>{t.short}</span>
+              <b>{t.name}</b>
+              <span className="small muted" style={{ fontWeight: 700 }}>{t.info}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {profile.subjects.includes("lang") && !langs.length && (
         <section className="card grid">
           <h3>Noch keine Vokabeln</h3>
-          <p className="muted" style={{ margin: 0 }}>Lege eine Lektion an: per Foto, Excel/CSV oder von Hand.</p>
+          <p className="muted" style={{ margin: 0 }}>Leg eine Lektion an: per Foto, Excel/CSV oder von Hand.</p>
           <div><button className="btn primary" onClick={() => go("import")}>Vokabeln hinzufügen</button></div>
         </section>
       )}
-      {langs.length > 0 && <p className="small muted">Karteikasten: Jede richtige Antwort schiebt die Karte ein Fach weiter (Wiederholung nach 1, 3, 9, 29 und 90 Tagen), eine falsche schickt sie zurück in Fach 1.</p>}
+
+      {reward?.text && <RewardCard text={reward.text} days={reward.days} week={week} />}
     </div>
   );
 }
+
+function RewardCard({ text, days, week }: { text: string; days: number; week: number }) {
+  const n = Math.max(1, days || 5);
+  return (
+    <section className="card grid" style={{ gap: 8 }}>
+      <div className="row" style={{ gap: 8 }}>
+        <span style={{ color: "var(--warn)" }}><Icon name="star" size={20} /></span>
+        <b style={{ flex: 1 }}>Ziel: {text}</b>
+        <span className="small muted" style={{ fontWeight: 700 }}>{Math.min(week, n)} von {n} Tagen</span>
+      </div>
+      <div className="dots" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+        {Array.from({ length: n }, (_, i) => <i key={i} className={i < week ? "on" : ""} />)}
+      </div>
+      {week >= n && <span className="small" style={{ color: "var(--good)", fontWeight: 800 }}>Geschafft! Die Belohnung ist verdient.</span>}
+    </section>
+  );
+}
+
+function KidHome({ profile, go }: { profile: Profile; go: Go }) {
+  const { s, plan, open, reward, week } = useHomeData(profile);
+  const [said, setSaid] = useState(false);
+  const pm = progressMap(s, profile.id);
+  const times = allKeys("mul");
+  const timesStars = Math.round((times.filter((k) => (pm.get(k)?.box ?? 0) >= 3).length / times.length) * 5);
+  const langs = profile.subjects.includes("lang") ? langsOfProfile(s, profile.id) : [];
+  const vocabDue = langs.length ? cardsOf(s, profile.id).filter((c) => isDue(c.p)).length : 0;
+  const earned = stickers(s, profile).filter((x) => x.earned);
+  const hello = open.length
+    ? `Hallo ${profile.name}! Tippe auf den großen grünen Knopf, dann geht es los.`
+    : `Hallo ${profile.name}! Für heute hast du alles geschafft. Super!`;
+
+  return (
+    <div className="grid home kidhome">
+      <div className="hello">
+        <span className="avatar big">{profile.avatar}</span>
+        <h2 className="hello-name" style={{ flex: 1 }}>Hallo {profile.name}!</h2>
+        <button className={`speakbig${said ? " on" : ""}`} aria-label="Vorlesen" onClick={() => { setSaid(true); speak(hello, "de-DE", 0.95); }}>
+          <Icon name="speaker" size={28} />
+        </button>
+      </div>
+      {said && <div className="bubble">„{hello}“</div>}
+
+      <button className="gobig" onClick={() => (open.length ? go("today") : go("practice"))}>
+        <span className="gocircle"><Icon name="play" size={34} /></span>
+        <span>
+          <span className="gotitle">{open.length ? "Los geht's!" : "Geschafft!"}</span>
+          <span className="gosub">{open.length ? `${open.length} kleine ${open.length === 1 ? "Aufgabe" : "Aufgaben"} für heute` : plan.stations.length ? "Du kannst freiwillig weiterüben" : "Heute ist nichts fällig"}</span>
+        </span>
+      </button>
+
+      <div className="tiles">
+        {profile.subjects.includes("math") && (
+          <button className="tile big" onClick={() => go("math")}>
+            <span className="tileicon" style={{ background: "var(--tint-orange)", color: "var(--ink-orange)" }}>1×1</span>
+            <b>Einmaleins</b>
+            <span className="kidstars" aria-label={`${timesStars} von 5 Sternen`}>
+              {Array.from({ length: 5 }, (_, i) => <span key={i} className={i < timesStars ? "on" : ""}><Icon name="star" size={18} /></span>)}
+            </span>
+          </button>
+        )}
+        {langs.length > 0 && (
+          <button className="tile big" onClick={() => go("learn")}>
+            <span className="tileicon" style={{ background: "var(--tint-blue)", color: "var(--accent)" }}><Icon name="pencil" size={30} /></span>
+            <b>Wörter</b>
+            <span className="small muted" style={{ fontWeight: 700 }}>{vocabDue ? `${vocabDue} zum Üben` : "alles geübt"}</span>
+          </button>
+        )}
+      </div>
+
+      <section className="card grid" style={{ gap: 10 }}>
+        <div className="row"><b style={{ flex: 1, fontSize: "1.1rem" }}>Meine Sticker</b><button className="btn sm ghost" onClick={() => go("progress")}>alle</button></div>
+        <div className="row" style={{ gap: 10 }}>
+          {earned.slice(-4).map((x) => <StickerBadge key={x.id} sticker={x} size={56} />)}
+          <StickerBadge sticker={{ id: "next", label: "", mark: "?", earned: false, color: "gold" }} size={56} />
+        </div>
+      </section>
+
+      {reward?.text && <RewardCard text={reward.text} days={reward.days} week={week} />}
+    </div>
+  );
+}
+

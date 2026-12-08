@@ -11,7 +11,7 @@ export type Profile = {
 };
 
 /** Wie viel "Heute lernen" pro Station nimmt. 0 = Station ausgeschaltet, fehlt = Standard. */
-export type TodaySettings = { vocab?: number; verbs?: number; math?: number; grammar?: number };
+export type TodaySettings = { vocab?: number; verbs?: number; math?: number; grammar?: number; reward?: { text: string; days: number } };
 
 export type Language = {
   id: string;

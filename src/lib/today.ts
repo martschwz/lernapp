@@ -97,7 +97,7 @@ export function planToday(s: State, profile: Profile): Plan {
 }
 
 /** Mengen pro Station: Einstellung des Profils oder Standard (Grundschule kleiner). */
-export function todayAmounts(p: Profile): Required<TodaySettings> {
+export function todayAmounts(p: Profile): Required<Omit<TodaySettings, "reward">> {
   const kid = isKid(p.grade);
   const d = { vocab: kid ? 8 : 12, verbs: 5, math: kid ? 8 : 6, grammar: 6 };
   return { vocab: p.today?.vocab ?? d.vocab, verbs: p.today?.verbs ?? d.verbs, math: p.today?.math ?? d.math, grammar: p.today?.grammar ?? d.grammar };
