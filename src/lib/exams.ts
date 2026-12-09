@@ -26,10 +26,11 @@ export function examContent(s: State, profileId: string, e: Exam) {
   const units = new Set(e.unit_ids);
   const cards = cardsOf(s, profileId).filter((c) => units.has(c.unit.id));
   const topics = s.data.topics.filter((t) => e.topic_ids.includes(t.id));
-  const fracTypes = [...new Set(topics.flatMap((t) => typesForSection(t.name)))];
+  // Mathe: aus den gewählten Buchkapiteln und direkt gewählten Aufgabentypen ("fr:<typ>")
+  const fracTypes = [...new Set([...topics.flatMap((t) => typesForSection(t.name)), ...e.lat_types.filter((x) => x.startsWith("fr:")).map((x) => x.slice(3))])];
   const heft = topics.filter((t) => !typesForSection(t.name).length);
   // Grammatik-Themen liegen im Feld lat_types; Englisch mit Vorsilbe "en:"
-  const latTypes = e.lat_types.filter((x) => !x.startsWith("en:") && !x.startsWith("de:"));
+  const latTypes = e.lat_types.filter((x) => !/^(en|de|fr):/.test(x));
   const deTypes = e.lat_types.filter((x) => x.startsWith("de:")).map((x) => x.slice(3));
   const enTypes = e.lat_types.filter((x) => x.startsWith("en:")).map((x) => x.slice(3));
   return { cards, topics, fracTypes, latTypes, enTypes, deTypes, heft };

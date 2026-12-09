@@ -58,6 +58,22 @@ export const CHAPTERS = [
   { id: "IV", title: "IV Multiplizieren und Dividieren" },
 ];
 
+/* ---------- Größen ---------- */
+type SizeUnit = { big: string; small: string; f: number };
+const SIZES: SizeUnit[] = [
+  { big: "km", small: "m", f: 1000 }, { big: "m", small: "cm", f: 100 }, { big: "m", small: "dm", f: 10 }, { big: "cm", small: "mm", f: 10 },
+  { big: "kg", small: "g", f: 1000 }, { big: "t", small: "kg", f: 1000 }, { big: "€", small: "ct", f: 100 }, { big: "h", small: "min", f: 60 },
+];
+/** Wert mit Einheit; Euro immer mit zwei Nachkommastellen. */
+const withUnit = (x: number, u: string) => (u === "€" ? `${x.toFixed(2).replace(".", ",")} €` : `${dec(x)} ${u}`);
+/** Einheitenpaar und ein Wert in der kleinen Einheit (bei Stunden nur Viertel, damit es glatt aufgeht). */
+function pickSize(): [SizeUnit, null, number] {
+  const u = pick(SIZES);
+  if (u.f === 60) return [u, null, rnd(1, 20) * 15];
+  const n = u.f === 10 ? rnd(11, 999) : rnd(1, 99) * pick([1, 10, 10, 100]) + (Math.random() < 0.3 ? rnd(1, 9) : 0);
+  return [u, null, n];
+}
+
 export const TYPES: TaskType[] = [
   // ---------- Kapitel I ----------
   T("anteil", "I", "Anteile berechnen", "Erst durch den Nenner teilen, dann mit dem Zähler malnehmen.", () => {
@@ -109,6 +125,44 @@ export const TYPES: TaskType[] = [
     return { prompt: dec(n / p), question: "Schreibe als vollständig gekürzten Bruch.", answer: { kind: "frac", value: f },
       steps: [`${dec(n / p)} = [${n}/${p}]`, `[${n}/${p}] = ${fmt(f)}`] };
   }),
+  T("quotient", "I", "Brüche als Quotienten", "Ein Bruch ist eine Geteilt-Aufgabe: [3/4] = 3 : 4. Der Zähler wird durch den Nenner geteilt.", () => {
+    if (Math.random() < 0.5) {
+      let a = rnd(1, 15), b = rnd(2, 9); while (gcd(a, b) !== 1 || a % b === 0) { a = rnd(1, 15); b = rnd(2, 9); }
+      return { prompt: `${a} : ${b}`, question: "Schreibe als Bruch.", answer: { kind: "frac", value: F(a, b) }, steps: [`${a} : ${b} = [${a}/${b}]`] };
+    }
+    const b = rnd(2, 9), q = rnd(2, 12);
+    return { prompt: `[${b * q}/${b}]`, question: "Schreibe als Quotient (Geteilt-Aufgabe) und berechne.", answer: { kind: "num", value: q }, steps: [`[${b * q}/${b}] = ${b * q} : ${b} = ${q}`] };
+  }),
+  T("zahlengerade", "I", "Brüche auf der Zahlengerade", "Zähle, in wie viele gleiche Teile eine Einheit geteilt ist (das ist der Nenner) und beim wievielten Strich der Punkt liegt (das ist der Zähler).", () => {
+    const d = pick([2, 3, 4, 5, 6, 8, 10]); let k = rnd(1, d - 1); while (gcd(k, d) !== 1 && Math.random() < 0.6) k = rnd(1, d - 1);
+    const start = pick([0, 0, 1, 2]);
+    const v = F(start * d + k, d);
+    return { prompt: `${start} bis ${start + 1} in ${d} gleiche Teile geteilt · Punkt beim ${k}. Teilstrich nach der ${start}`, question: "Welche Zahl gehört zum Punkt? Kürze, wenn möglich.",
+      answer: { kind: "frac", value: v }, steps: [`Ein Teil ist [1/${d}] groß.`, `${start} + [${k}/${d}] = ${fmt(v, true)}${start ? ` = ${fmt(v)}` : ""}`] };
+  }),
+  T("dez_vergleich", "I", "Dezimalzahlen und Größen vergleichen", "Schreibe beide Zahlen mit gleich vielen Nachkommastellen (Nullen anhängen) und vergleiche Stelle für Stelle. Bei Größen erst in dieselbe Einheit umrechnen.", () => {
+    if (Math.random() < 0.3) {
+      const [big, small, f] = pick([["km", "m", 1000], ["kg", "g", 1000], ["m", "cm", 100], ["€", "ct", 100]] as [string, string, number][]);
+      const a = rnd(1, 40) * (f / 10) + pick([0, rnd(1, 9)]); // in kleiner Einheit
+      const b = Math.random() < 0.2 ? a : Math.max(1, a + pick([-1, 1]) * rnd(1, Math.max(1, Math.floor(f / 4))));
+      return { prompt: `${withUnit(a / f, big)}  ?  ${b} ${small}`, question: "Setze <, = oder > ein.", answer: { kind: "cmp", value: Math.sign(a - b) as -1 | 0 | 1 },
+        steps: [`${withUnit(a / f, big)} = ${a} ${small}`] };
+    }
+    // knifflige Paare: gleiche Ziffern, unterschiedlich viele Stellen
+    const w = rnd(0, 9), x = rnd(10, 99) / 100;
+    const variants = [x + 0.1 * pick([-1, 1]) * 0.5, Math.round(x * 10) / 10, x - 0.01 * rnd(1, 9), x + 0.001 * rnd(1, 9), x];
+    const y = Math.round(pick(variants) * 1000) / 1000;
+    const a = Math.round((w + x) * 1000) / 1000, b = Math.round((w + Math.max(0, y)) * 1000) / 1000;
+    return { prompt: `${dec(a)}  ?  ${dec(b)}`, question: "Setze <, = oder > ein.", answer: { kind: "cmp", value: Math.sign(a - b) as -1 | 0 | 1 } };
+  }),
+  T("groessen", "I", "Größen umrechnen", "km → m: · 1000, m → cm: · 100, cm → mm: · 10, kg → g: · 1000, t → kg: · 1000, € → ct: · 100, h → min: · 60. In die andere Richtung teilen.", () => {
+    const [unit, , n] = pickSize();
+    const toSmall = Math.random() < 0.5;
+    const [u1, u2] = toSmall ? [unit.big, unit.small] : [unit.small, unit.big];
+    const value = toSmall ? n / unit.f : n; const answer = toSmall ? n : n / unit.f;
+    return { prompt: `${withUnit(value, u1)} = ? ${u2}`, question: `Rechne um in ${u2} (nur die Zahl eingeben).`, answer: { kind: "num", value: Math.round(answer * 1e6) / 1e6 },
+      steps: [`1 ${unit.big} = ${unit.f} ${unit.small}`, `${dec(value)} ${u1} = ${dec(answer)} ${u2}`] };
+  }),
   // ---------- Kapitel II ----------
   T("add_pos", "II", "Brüche addieren und subtrahieren", "Erst gleichnamig machen (Hauptnenner), dann die Zähler rechnen, am Ende kürzen.", () => {
     const a = properFrac([2, 3, 4, 5, 6, 8, 9, 10, 12]); let b = properFrac([2, 3, 4, 5, 6, 8, 9, 10, 12]);
@@ -139,6 +193,46 @@ export const TYPES: TaskType[] = [
     const x = rnd(1000, 99999) / 1000;
     const [p, name] = pick([[10, "Zehntel"], [100, "Hundertstel"], [1, "Ganze"]] as [number, string][]);
     return { prompt: dec(x), question: `Runde auf ${name}.`, answer: { kind: "num", value: Math.round(x * p + 1e-9) / p } };
+  }),
+  T("ueberschlag", "II", "Überschlagen", "Runde jede Zahl zuerst auf Ganze, dann rechne im Kopf. So siehst du schnell, ob ein Ergebnis ungefähr stimmt.", () => {
+    const a = rnd(100, 9999) / 100, b = rnd(100, 9999) / 100;
+    const plus = Math.random() < 0.6 || a < b;
+    const ra = Math.round(a), rb = Math.round(b);
+    return { prompt: `${dec(a)} ${plus ? "+" : "−"} ${dec(b)}`, question: "Überschlage: Runde jede Zahl auf Ganze und rechne dann.", answer: { kind: "num", value: plus ? ra + rb : ra - rb },
+      steps: [`${dec(a)} ≈ ${ra}, ${dec(b)} ≈ ${rb}`, `${ra} ${plus ? "+" : "−"} ${rb} = ${plus ? ra + rb : ra - rb}`] };
+  }),
+  T("rechentricks", "II", "Rechenvorteile und Klammern", "Tauschen: Suche Zahlen, die zusammen eine glatte Zahl ergeben. Minusklammer: a − (b + c) = a − b − c und a − (b − c) = a − b + c. Plusklammer darfst du einfach weglassen.", () => {
+    const v = rnd(0, 3);
+    if (v === 0) { // Tauschen bei Dezimalzahlen
+      const t = rnd(1, 9), a = rnd(1, 9) + t / 10, c = rnd(1, 9) + (10 - t) / 10, b = rnd(10, 99) / 10 + pick([0, 0.05]);
+      const r = Math.round((a + b + c) * 100) / 100;
+      return { prompt: `${dec(a)} + ${dec(b)} + ${dec(c)}`, question: "Berechne geschickt.", answer: { kind: "num", value: r },
+        steps: [`Tauschen: ${dec(a)} + ${dec(c)} = ${dec(a + c)}`, `${dec(a + c)} + ${dec(b)} = ${dec(r)}`] };
+    }
+    if (v === 1) { // Tauschen bei Brüchen
+      const d = pick([3, 5, 7, 9]); let n = rnd(1, d - 1); while (gcd(n, d) !== 1) n = rnd(1, d - 1);
+      const o = properFrac([2, 4, 6, 8].filter((x) => gcd(x, d) === 1));
+      const r = add(F(1), o);
+      return { prompt: `[${n}/${d}] + ${fmt(o)} + [${d - n}/${d}]`, question: "Berechne geschickt. Kürze das Ergebnis.", answer: { kind: "frac", value: r },
+        steps: [`Tauschen: [${n}/${d}] + [${d - n}/${d}] = 1`, `1 + ${fmt(o)} = ${fmt(r, true)}`] };
+    }
+    const a = rnd(10, 40), b = rnd(10, 99) / 10, c = rnd(10, 99) / 10;
+    if (v === 2) { const r = Math.round((a - b - c) * 100) / 100; if (r < 0) return { prompt: `${a} + (${dec(b)} + ${dec(c)})`, question: "Löse die Klammer auf und berechne.", answer: { kind: "num", value: Math.round((a + b + c) * 100) / 100 }, steps: [`${a} + ${dec(b)} + ${dec(c)} = ${dec(a + b + c)}`] };
+      return { prompt: `${a} − (${dec(b)} + ${dec(c)})`, question: "Löse die Klammer auf und berechne.", answer: { kind: "num", value: r },
+        steps: [`Minusklammer: ${a} − ${dec(b)} − ${dec(c)}`, `= ${dec(r)}`] }; }
+    const hi = Math.max(b, c), lo = Math.min(b, c); const r = Math.round((a - hi + lo) * 100) / 100;
+    return { prompt: `${a} − (${dec(hi)} − ${dec(lo)})`, question: "Löse die Klammer auf und berechne.", answer: { kind: "num", value: r },
+      steps: [`Minusklammer, Vorzeichen in der Klammer drehen: ${a} − ${dec(hi)} + ${dec(lo)}`, `= ${dec(r)}`] };
+  }),
+  T("groessen_rechnen", "II", "Mit Größen rechnen", "Rechne zuerst alles in dieselbe Einheit um, dann addieren oder subtrahieren.", () => {
+    let [unit, , n1] = pickSize(); while (n1 < 10) [unit, , n1] = pickSize(); let n2 = Math.max(1, Math.round(n1 * (rnd(2, 8) / 10)));
+    if (unit.f === 60) n2 = rnd(5, 55);
+    const plus = Math.random() < 0.5;
+    const inBig = unit.f !== 60 && Math.random() < 0.5;
+    const r = plus ? n1 + n2 : n1 - n2;
+    const ans = inBig ? r / unit.f : r;
+    return { prompt: `${withUnit(n1 / unit.f, unit.big)} ${plus ? "+" : "−"} ${n2} ${unit.small}`, question: `Berechne in ${inBig ? unit.big : unit.small} (nur die Zahl eingeben).`, answer: { kind: "num", value: Math.round(ans * 1e6) / 1e6 },
+      steps: [`${dec(n1 / unit.f)} ${unit.big} = ${n1} ${unit.small}`, `${n1} ${unit.small} ${plus ? "+" : "−"} ${n2} ${unit.small} = ${r} ${unit.small}${inBig ? ` = ${dec(r / unit.f)} ${unit.big}` : ""}`] };
   }),
   // ---------- Kapitel IV ----------
   T("mal_ganz", "IV", "Brüche vervielfachen und teilen", "Bei · n den Zähler malnehmen, bei : n den Nenner malnehmen. Dann kürzen.", () => {

@@ -10,14 +10,14 @@ export const BOOKS: Book[] = [
     subject: "Mathe",
     chapters: [
       { title: "I Rationale Zahlen", sections: [
-        ["1 Anteile und Brüche", 8, ["anteil"]], ["2 Kürzen und Erweitern", 12, ["kuerzen", "erweitern"]], ["3 Brüche als Quotienten", 16, ["gemischt"]],
-        ["4 Brüche auf der Zahlengerade", 19], ["5 Brüche vergleichen", 22, ["vergleichen"]], ["6 Verhältnisse", 26],
-        ["7 Dezimalschreibweise", 28, ["bruch_dez", "dez_bruch"]], ["8 Größen und Dezimalzahlen vergleichen", 31], ["Training & Test", 36],
+        ["1 Anteile und Brüche", 8, ["anteil"]], ["2 Kürzen und Erweitern", 12, ["kuerzen", "erweitern"]], ["3 Brüche als Quotienten", 16, ["gemischt", "quotient"]],
+        ["4 Brüche auf der Zahlengerade", 19, ["zahlengerade"]], ["5 Brüche vergleichen", 22, ["vergleichen"]], ["6 Verhältnisse", 26],
+        ["7 Dezimalschreibweise", 28, ["bruch_dez", "dez_bruch"]], ["8 Größen und Dezimalzahlen vergleichen", 31, ["dez_vergleich", "groessen"]], ["Training & Test", 36],
       ] },
       { title: "II Rationale Zahlen addieren und subtrahieren", sections: [
         ["1 Positive Brüche addieren und subtrahieren", 42, ["add_pos"]], ["2 Brüche addieren und subtrahieren", 46, ["add_pos", "add_neg"]],
-        ["3 Dezimalzahlen addieren und subtrahieren", 50, ["dez_add"]], ["4 Dezimalzahlen runden und überschlagen", 53, ["runden"]],
-        ["5 Rechenregeln und Rechenvorteile", 57], ["6 Größen addieren und subtrahieren", 60], ["Training & Test", 64],
+        ["3 Dezimalzahlen addieren und subtrahieren", 50, ["dez_add"]], ["4 Dezimalzahlen runden und überschlagen", 53, ["runden", "ueberschlag"]],
+        ["5 Rechenregeln und Rechenvorteile", 57, ["rechentricks"]], ["6 Größen addieren und subtrahieren", 60, ["groessen_rechnen", "groessen"]], ["Training & Test", 64],
       ] },
       { title: "III Winkel messen und zeichnen", sections: [
         ["1 Winkel und Winkelweite", 72], ["2 Winkel messen und zeichnen", 75], ["3 Winkelarten", 79],

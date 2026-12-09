@@ -141,3 +141,14 @@ describe("Auswertung Klassenarbeit", () => {
     expect(b.parts.map((x) => [x.level, x.right])).toEqual([[1, 3], [0, 0], [3, 18]]);
   });
 });
+
+describe("Mathe-Arbeit mit direkt gewählten Aufgabentypen", () => {
+  it("nimmt fr:-Typen in die Station", async () => {
+    const { stationsForExam } = await import("../exams");
+    const ex = { id: "m", profile_id: "p", subject: "Mathe", title: "KA Brüche", date: "2099-01-01", unit_ids: [], topic_ids: [], lat_types: ["fr:add_pos", "fr:groessen"], grade: "", note: "" };
+    const r = stationsForExam(state({ exams: [ex] }), profile, ex, 8, true);
+    const st = r.stations.find((x) => x.kind === "frac");
+    expect(st && st.kind === "frac" && st.current).toEqual(["add_pos", "groessen"]);
+    expect(r.stations.some((x) => x.kind === "latin")).toBe(false);
+  });
+});

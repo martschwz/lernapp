@@ -1,5 +1,6 @@
 // Klassenarbeiten und Tests: eintragen, Stoff wählen, Countdown, Note nachtragen.
 import { useState } from "react";
+import { CHAPTERS as FRAC_CHAPTERS, TYPES as FRAC_TYPES } from "../lib/fractions";
 import { newId, remove, upsert, useStore, type Exam, type Profile } from "../lib/store";
 import { langsOfProfile } from "../lib/selectors";
 import { daysUntil, readiness, examBreakdown, LEVEL_NAMES, gradeEstimate } from "../lib/exams";
@@ -102,8 +103,8 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
     upsert("exams", [{
       ...(exam ?? { id: newId(), grade: "" }), profile_id: profile.id, subject, title: title.trim(), date, note: note.trim(),
       unit_ids: lang ? units : [], topic_ids: subject === "Mathe" ? topics : [],
-      lat_types: isLatin ? lat.filter((x) => !x.startsWith("en:") && !x.startsWith("de:")) : isEnglish ? lat.filter((x) => x.startsWith("en:"))
-        : subject === "Deutsch" ? lat.filter((x) => x.startsWith("de:")) : [],
+      lat_types: isLatin ? lat.filter((x) => !/^(en|de|fr):/.test(x)) : isEnglish ? lat.filter((x) => x.startsWith("en:"))
+        : subject === "Deutsch" ? lat.filter((x) => x.startsWith("de:")) : subject === "Mathe" ? lat.filter((x) => x.startsWith("fr:")) : [],
     } as Exam]);
     toast(exam ? "Gespeichert" : "Termin eingetragen");
     onDone();
@@ -143,9 +144,27 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
           <div className="typechips">{EN_TYPES.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`en:${t.id}`)} onClick={() => toggle(lat, setLat, `en:${t.id}`)}>{t.name}</button>)}</div>
         </div>
       )}
+      {subject === "Mathe" && profile.grade >= 5 && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Welche Aufgaben kommen dran?</span>
+          {FRAC_CHAPTERS.map((c) => {
+            const ts = FRAC_TYPES.filter((t) => t.chapter === c.id);
+            const all = ts.every((t) => lat.includes(`fr:${t.id}`));
+            return (
+              <details key={c.id} open={ts.some((t) => lat.includes(`fr:${t.id}`)) || undefined}>
+                <summary className="small" style={{ cursor: "pointer", fontWeight: 700 }}>{c.title}{ts.some((t) => lat.includes(`fr:${t.id}`)) ? ` (${ts.filter((t) => lat.includes(`fr:${t.id}`)).length} gewählt)` : ""}</summary>
+                <div className="typechips" style={{ marginTop: 6 }}>
+                  <button type="button" aria-pressed={all} onClick={() => setLat(all ? lat.filter((x) => !ts.some((t) => x === `fr:${t.id}`)) : [...new Set([...lat, ...ts.map((t) => `fr:${t.id}`)])])}>alle</button>
+                  {ts.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`fr:${t.id}`)} onClick={() => toggle(lat, setLat, `fr:${t.id}`)}>{t.name}</button>)}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      )}
       {subject === "Mathe" && (
         <div className="grid" style={{ gap: 6 }}>
-          <span className="small muted" style={{ fontWeight: 700 }}>Welche Kapitel kommen dran?</span>
+          <span className="small muted" style={{ fontWeight: 700 }}>Welche Kapitel kommen dran? (für Themen ohne Aufgaben in der App, z. B. Winkel)</span>
           {!myTopics.length && <span className="small muted">Übernimm zuerst die Buchkapitel unter Mathe → „Kapitel im Buch“.</span>}
           {chapters.map((c) => {
             const ts = myTopics.filter((t) => t.chapter === c);
