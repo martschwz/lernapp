@@ -1,5 +1,5 @@
 // "Heute lernen": Tagesplan in Stationen, eine nach der anderen.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getState, useStore, type Profile } from "../lib/store";
 import { cardsOf, isDictLang, isKid, progressMap } from "../lib/selectors";
 import { isDue, shuffle } from "../lib/srs";
@@ -27,7 +27,7 @@ type Running =
   | { st: Station; kind: "english"; tasks: EnTask[] }
   | { st: Station; kind: "german"; tasks: DeTask[] };
 
-export function Today({ profile, onHome, examId }: { profile: Profile; onHome: () => void; examId?: string }) {
+export function Today({ profile, onHome, examId, startId }: { profile: Profile; onHome: () => void; examId?: string; startId?: string }) {
   const s = useStore((x) => x);
   const exam = examId ? s.data.exams.find((e) => e.id === examId) : undefined;
   // Plan beim Öffnen einmal festlegen, damit er sich während des Lernens nicht verschiebt.
@@ -46,6 +46,12 @@ export function Today({ profile, onHome, examId }: { profile: Profile; onHome: (
   const kid = isKid(profile.grade);
   const open = plan.stations.filter((x) => !done.includes(x.id));
   const total = Object.values(results).reduce((a, r) => ({ right: a.right + r.right, wrong: a.wrong + r.wrong }), { right: 0, wrong: 0 });
+
+  // Von der Startseite aus eine bestimmte Station direkt starten
+  useEffect(() => {
+    const st = startId ? plan.stations.find((x) => x.id === startId) : undefined;
+    if (st) begin(st);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function begin(st: Station) {
     setBetween(null);
@@ -156,13 +162,13 @@ export function Today({ profile, onHome, examId }: { profile: Profile; onHome: (
             const isDone = done.includes(st.id);
             const r = results[st.id];
             return (
-              <li key={st.id} className={isDone ? "done" : ""}>
+              <li key={st.id} className={isDone ? "done" : ""} onClick={() => !isDone && begin(st)} style={isDone ? undefined : { cursor: "pointer" }}>
                 <span className="stmark" aria-hidden="true">{isDone ? "✓" : ""}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b>{st.title}</b>
                   <span className="small muted" style={{ display: "block" }}>{isDone ? (r ? `${r.right} von ${r.right + r.wrong} richtig` : "heute geschafft") : `${st.detail} · ca. ${st.minutes} min`}</span>
                 </span>
-                {!isDone && <button className="btn sm" onClick={() => begin(st)}>Start</button>}
+                {!isDone ? <button className="btn sm" onClick={(e) => { e.stopPropagation(); begin(st); }}>Start</button> : <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); begin(st); }}>Nochmal</button>}
               </li>
             );
           })}

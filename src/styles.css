@@ -244,9 +244,10 @@ body.kid .bottomnav .navpill { width: 64px; height: 36px; }
 .todaytitle { font-family: var(--f-display); font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
 .todaysub { opacity: 0.92; margin-top: 4px; }
 .stchips { display: flex; flex-wrap: wrap; gap: 8px; }
-.stchips span { background: rgba(255,255,255,0.18); border-radius: 99px; padding: 5px 11px; font-size: 0.82rem; font-weight: 700; }
-.stchips span.done { text-decoration: line-through; opacity: 0.75; }
-.stchips span.next { background: #ffffff; color: var(--accent); font-weight: 800; }
+.stchips button { border: 0; color: inherit; font: inherit; cursor: pointer; }
+.stchips span, .stchips button { background: rgba(255,255,255,0.18); border-radius: 99px; padding: 5px 11px; font-size: 0.82rem; font-weight: 700; }
+.stchips .done { text-decoration: line-through; opacity: 0.75; }
+.stchips .next { background: #ffffff; color: var(--accent); font-weight: 800; }
 .todaybtn { background: #ffd84d; color: #1a2540; border: 0; border-radius: 16px; min-height: 56px; font-size: 1.15rem; font-weight: 800; cursor: pointer; }
 .infocard { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); border: 2px solid var(--tint-orange); border-radius: 20px; padding: 14px 16px; cursor: pointer; color: inherit; font: inherit; }
 .infocard .goal { margin-top: 6px; }

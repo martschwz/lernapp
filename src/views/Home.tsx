@@ -21,7 +21,7 @@ import { countdown } from "./Exams";
 import type { View } from "../App";
 import type { GrammarSection } from "./EnglishGrammar";
 
-type Go = (v: View, opts?: { languageId?: string; section?: GrammarSection; examId?: string }) => void;
+type Go = (v: View, opts?: { languageId?: string; section?: GrammarSection; examId?: string; stationId?: string }) => void;
 const DATE = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
 export function Home({ profile, go }: { profile: Profile; go: Go }) {
@@ -88,7 +88,8 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
         {plan.stations.length > 0 && (
           <div className="stchips">
             {plan.stations.map((x) => (
-              <span key={x.id} className={done.includes(x.id) ? "done" : x === open[0] ? "next" : ""}>{x.title.split(/[:(]/)[0].trim()} · {x.count}</span>
+              <button key={x.id} type="button" className={done.includes(x.id) ? "done" : x === open[0] ? "next" : ""} onClick={() => go("today", { stationId: x.id })}
+                aria-label={`${x.title} starten`}>{x.title.split(/[:(]/)[0].trim()} · {x.count}</button>
             ))}
           </div>
         )}
