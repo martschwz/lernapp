@@ -13,7 +13,23 @@ export type Profile = {
 /** Wie viel "Heute lernen" pro Station nimmt. 0 = Station ausgeschaltet, fehlt = Standard. */
 export type TodaySettings = { vocab?: number; verbs?: number; math?: number; grammar?: number; reward?: { text: string; days: number };
   /** Nur diese Lektionen bei den Vokabeln in „Heute lernen“; fehlt oder leer = alle. */
-  units?: string[] };
+  units?: string[];
+  /** Medienzeit-Konto (z. B. YouTube), siehe lib/media.ts */
+  media?: MediaSettings };
+
+export type MediaSettings = {
+  on: boolean;
+  mode: "minutes" | "goal"; // Lernminuten umrechnen oder feste Zeit fürs geschaffte Tagesziel
+  learn: number; // so viele Minuten lernen …
+  earn: number; // … ergeben so viele Minuten Medienzeit
+  goalEarn: number; // Minuten fürs geschaffte Tagesziel
+  dailyMax: number; // höchstens pro Tag verdienbar (0 = ohne Grenze)
+  bank: boolean; // ansparen erlaubt
+  bankMax: number; // höchstens so viel Guthaben (0 = ohne Grenze)
+  label: string; // wofür, z. B. "YouTube"
+  since: string; // ab diesem Tag wird gezählt (YYYY-MM-DD)
+  log: [string, number][]; // eingelöst: [Tag, Minuten]
+};
 
 export type Language = {
   id: string;

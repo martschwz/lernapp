@@ -8,6 +8,7 @@ import { isDue, streak } from "../lib/srs";
 import { doneStations, planToday } from "../lib/today";
 import { daysUntil, readiness, upcomingExams } from "../lib/exams";
 import { daysThisWeek, learnDays, stickers } from "../lib/rewards";
+import { mediaSettings, mediaStatus } from "../lib/media";
 import { allKeys } from "../lib/math";
 import { EN_TYPES, enTypeKey } from "../lib/english";
 import { LAT_TYPES, latTypeKey } from "../lib/latin";
@@ -130,8 +131,36 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
         </section>
       )}
 
+      <MediaCard profile={profile} />
       {reward?.text && <RewardCard text={reward.text} days={reward.days} week={week} />}
     </div>
+  );
+}
+
+function MediaCard({ profile }: { profile: Profile }) {
+  const s = useStore((x) => x);
+  const m = mediaSettings(profile);
+  if (!m.on) return null;
+  const r = mediaStatus(s, profile);
+  const label = m.label || "Medienzeit";
+  const step = m.mode === "goal" ? (profile.daily_goal || 20) : Math.max(1, m.learn);
+  const done = r.nextIn === null ? step : step - r.nextIn;
+  return (
+    <section className="card grid" style={{ gap: 8 }}>
+      <div className="row" style={{ gap: 8 }}>
+        <span style={{ color: "var(--ink-purple)" }}><Icon name="play" size={20} /></span>
+        <b style={{ flex: 1 }}>{label}-Zeit</b>
+        <span style={{ fontWeight: 800, fontSize: "1.3rem" }}>{r.balance} min</span>
+      </div>
+      {r.nextIn !== null && <span className="goal" aria-hidden="true"><i style={{ width: `${Math.round((done / step) * 100)}%` }} /></span>}
+      <span className="small muted">
+        {r.maxedToday ? `Für heute hast du das Maximum verdient (${r.earnedToday} min). Super!`
+          : r.nextIn === null ? `Tagesziel geschafft, ${r.earnedToday} min verdient!`
+          : m.mode === "goal" ? `Noch ${r.nextIn} ${r.nextIn === 1 ? "Abfrage" : "Abfragen"} bis zum Tagesziel, dann gibt es ${r.nextGain} min.`
+          : `Noch ${r.nextIn} min lernen, dann gibt es ${r.nextGain} min dazu.`}
+        {r.balance > 0 ? " Zum Einlösen den Eltern Bescheid sagen." : ""}
+      </span>
+    </section>
   );
 }
 
@@ -215,6 +244,7 @@ function KidHome({ profile, go }: { profile: Profile; go: Go }) {
         </div>
       </section>
 
+      <MediaCard profile={profile} />
       {reward?.text && <RewardCard text={reward.text} days={reward.days} week={week} />}
     </div>
   );

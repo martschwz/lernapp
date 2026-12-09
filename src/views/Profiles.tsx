@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { newId, remove, setActiveProfile, upsert, useStore, type Profile } from "../lib/store";
+import { getState, newId, remove, setActiveProfile, upsert, useStore, type Profile } from "../lib/store";
+import { MEDIA_DEFAULT } from "../lib/media";
+import { dayKey } from "../lib/srs";
 import { ensureParent, ensureProfilePin, hashPin } from "../lib/pin";
 import { todayAmounts } from "../lib/today";
 import type { TodaySettings } from "../lib/types";
 import { PinSetup } from "../components/PinModal";
-import { Confirm, toast, NumberField } from "../components/ui";
+import { Confirm, toast, NumberField, Seg } from "../components/ui";
 
 export const AVATARS = ["🦊", "🐼", "🐯", "🦁", "🐸", "🐙", "🦄", "🐬", "🦉", "🐢", "🚀", "⚽", "🌻", "🎸", "🐱", "🐶"];
 export const GRADES: [number, string][] = [[0, "Erwachsen"], ...Array.from({ length: 13 }, (_, i) => [i + 1, `Klasse ${i + 1}`] as [number, string])];
@@ -47,6 +49,8 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
   const languages = useStore((st) => st.data.languages);
   const myUnits = profile ? allUnits.filter((u) => u.profile_id === profile.id) : [];
   const chosen = amounts.units ?? [];
+  const media = { ...MEDIA_DEFAULT, ...(amounts.media ?? {}) };
+  const setMedia = (x: Partial<typeof media>) => setAmounts({ ...amounts, media: { ...media, ...x } });
   const toggleUnit = (id: string) => setAmounts({ ...amounts, units: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
   const [pinHash, setPinHash] = useState<string | null | undefined>(profile?.pin_hash);
   const [settingPin, setSettingPin] = useState(false);
@@ -57,7 +61,13 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
     const p: Profile = { ...(profile ?? { id: newId(), created_at: new Date().toISOString() }), name: name.trim(), avatar, grade, daily_goal: goal, subjects };
     // pin_hash nur mitschicken, wenn die Datenbank die Spalte schon kennt
     if (!schemaOutdated && pinHash !== undefined) p.pin_hash = pinHash;
-    if (!todayMissing) p.today = amounts;
+    if (!todayMissing) {
+      // Eingelöste Zeiten immer vom neuesten Stand nehmen (könnten inzwischen auf einem anderen Gerät dazugekommen sein)
+      const latest = profile ? getState().data.profiles.find((x) => x.id === profile.id)?.today?.media : undefined;
+      p.today = amounts.media
+        ? { ...amounts, media: { ...amounts.media, log: latest?.log ?? amounts.media.log ?? [], since: amounts.media.since || (amounts.media.on ? dayKey() : "") } }
+        : amounts;
+    }
     upsert("profiles", [p]);
     toast(profile ? "Gespeichert" : `Profil „${p.name}“ angelegt`);
     onSaved?.(p);
@@ -109,6 +119,29 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
             </div>
           ))}
           <span className="small muted">{chosen.length ? "Nur die markierten Lektionen werden abgefragt. Neue Lektionen musst du hier dazu nehmen." : "Alle Lektionen werden abgefragt. Tippe Lektionen an, um nur diese zu üben."} Vokabeln für eine eingetragene Klassenarbeit kommen immer dran.</span>
+        </div>
+      )}
+      {!todayMissing && (
+        <div className="grid" style={{ gap: 8 }}>
+          <label className="row small" style={{ fontWeight: 700, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" checked={media.on} onChange={(e) => setMedia({ on: e.target.checked, since: e.target.checked && !media.on ? "" : media.since })} /> Medienzeit-Konto (z. B. YouTube fürs Lernen)</label>
+          {media.on && <>
+            <div className="fields">
+              <label className="f">Wofür?<input type="text" value={media.label} placeholder="z. B. YouTube" onChange={(e) => setMedia({ label: e.target.value })} /></label>
+            </div>
+            <Seg value={media.mode} options={[["minutes", "Lernminuten umrechnen"], ["goal", "Tagesziel geschafft"]]} onChange={(v) => setMedia({ mode: v })} />
+            <div className="fields">
+              {media.mode === "minutes" ? <>
+                <NumberField label="Minuten lernen …" value={media.learn} min={1} max={120} onChange={(n) => setMedia({ learn: n })} />
+                <NumberField label={`… ergeben Minuten ${media.label || "Medienzeit"}`} value={media.earn} min={1} max={120} onChange={(n) => setMedia({ earn: n })} />
+              </> : <NumberField label={`Minuten ${media.label || "Medienzeit"} fürs Tagesziel`} value={media.goalEarn} min={1} max={240} onChange={(n) => setMedia({ goalEarn: n })} />}
+              <NumberField label="Höchstens pro Tag (0 = ohne Grenze)" value={media.dailyMax} min={0} max={480} onChange={(n) => setMedia({ dailyMax: n })} />
+            </div>
+            <label className="row small" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" checked={media.bank} onChange={(e) => setMedia({ bank: e.target.checked })} /> Ansparen erlaubt (Guthaben bleibt über Nacht)</label>
+            {media.bank && <div className="fields"><NumberField label="Höchstens ansparen (0 = ohne Grenze)" value={media.bankMax} min={0} max={2000} onChange={(n) => setMedia({ bankMax: n })} /></div>}
+            <span className="small muted">{media.mode === "minutes"
+              ? `${media.learn} Minuten echtes Üben ergeben ${media.earn} Minuten ${media.label || "Medienzeit"}.`
+              : `Wer das Tagesziel (${goal} Abfragen) schafft, bekommt ${media.goalEarn} Minuten ${media.label || "Medienzeit"}.`} Gezählt wird ab dem Einschalten. Eingelöst wird im Elternbereich unter Übersicht, die Zeit gibst du dann in Family Link frei.</span>
+          </>}
         </div>
       )}
       {!todayMissing && (

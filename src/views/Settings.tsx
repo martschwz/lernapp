@@ -15,6 +15,8 @@ import { enTypeById } from "../lib/english";
 import { deTypeById } from "../lib/german";
 import { daysUntil, readiness } from "../lib/exams";
 import { countdown, fmtDate } from "./Exams";
+import { mediaSettings, mediaStatus, withRedeemed } from "../lib/media";
+import { NumberField } from "../components/ui";
 
 type Tab = "family" | "profiles" | "languages" | "account";
 
@@ -78,6 +80,41 @@ function Family() {
 const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const fmtMin = (sec: number) => { if (sec > 0 && sec < 60) return "< 1 min"; const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
 
+/** Medienzeit-Konto: Guthaben ansehen und eingelöste Zeit abziehen. */
+function MediaRedeem({ profile }: { profile: Profile }) {
+  const s = useStore((x) => x);
+  const p = s.data.profiles.find((x) => x.id === profile.id) ?? profile;
+  const m = mediaSettings(p);
+  const r = mediaStatus(s, p);
+  const [n, setN] = useState(15);
+  if (!m.on) return null;
+  const label = m.label || "Medienzeit";
+  function redeem(min: number) {
+    const cur = getState().data.profiles.find((x) => x.id === p.id) ?? p;
+    upsert("profiles", [{ ...cur, today: { ...(cur.today ?? {}), media: withRedeemed(mediaSettings(cur), min) } }]);
+    toast(`${min} min ${label} eingelöst. Jetzt in Family Link freigeben.`);
+  }
+  const recent = [...m.log].reverse().slice(0, 5);
+  return (
+    <div className="grid" style={{ gap: 8, padding: 12, borderRadius: 14, background: "var(--surface-2)" }}>
+      <div className="row"><b style={{ flex: 1 }}>{label}-Guthaben</b><span style={{ fontWeight: 800, fontSize: "1.3rem" }}>{r.balance} min</span></div>
+      <span className="small muted">Heute {Math.round(r.learnedToday)} min gelernt, {r.earnedToday} min verdient{r.redeemedToday ? `, ${r.redeemedToday} min eingelöst` : ""}.{m.bank ? "" : " Nicht eingelöste Zeit verfällt am Abend."}</span>
+      {r.balance > 0 && (
+        <div className="row">
+          <NumberField label="Minuten einlösen" value={Math.min(n, r.balance)} min={1} max={r.balance} onChange={setN} style={{ maxWidth: 160 }} />
+          <button className="btn primary" onClick={() => redeem(Math.min(n, r.balance))}>Einlösen</button>
+          <button className="btn" onClick={() => redeem(r.balance)}>Alles ({r.balance} min)</button>
+        </div>
+      )}
+      {recent.length > 0 && <button className="btn sm ghost" style={{ justifySelf: "start" }} onClick={() => {
+        const cur = getState().data.profiles.find((x) => x.id === p.id) ?? p; const cm = mediaSettings(cur);
+        upsert("profiles", [{ ...cur, today: { ...(cur.today ?? {}), media: { ...cm, log: cm.log.slice(0, -1) } } }]); toast("Letztes Einlösen zurückgenommen");
+      }}>Letztes Einlösen zurücknehmen</button>}
+      {recent.length > 0 && <span className="small muted">Zuletzt eingelöst: {recent.map(([d, x]) => `${new Date(`${d}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })} ${x} min`).join(" · ")}</span>}
+    </div>
+  );
+}
+
 function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }) {
   const s = useStore((x) => x);
   const [showAll, setShowAll] = useState(false);
@@ -117,6 +154,8 @@ function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }
     <section className="card grid">
       <div className="row"><span className="avatar">{p.avatar}</span><h3>{p.name}</h3><span className="spacer" />
         <span className="chip">{st === 1 ? "1 Tag" : `${st} Tage`} am Stück</span></div>
+
+      <MediaRedeem profile={p} />
 
       <div className="stats">
         {log.length > 0 && <div className="stat"><b>{fmtMin(seconds)}</b><span>Lernzeit</span></div>}
