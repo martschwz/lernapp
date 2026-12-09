@@ -4,7 +4,7 @@ import { getState, useStore, type Profile } from "../lib/store";
 import { cardsOf, isKid, progressMap } from "../lib/selectors";
 import { isDue, shuffle } from "../lib/srs";
 import { allKeys, itemFromKey } from "../lib/math";
-import { doneStations, markStationDone, planToday, todayAmounts, type Station } from "../lib/today";
+import { doneStations, markStationDone, planToday, todayAmounts, todayUnit, type Station } from "../lib/today";
 import { gradeEstimate, stationsForExam } from "../lib/exams";
 import { Quiz, type QuizItem, type QuizResult } from "../components/Quiz";
 import { vocabItem } from "./Vocab";
@@ -58,7 +58,7 @@ export function Today({ profile, onHome, examId }: { profile: Profile; onHome: (
         log: { subject: pick[0]?.lang.name ?? "Vokabeln", topic: st.probe ? `Probetest: ${st.title}` : `Klassenarbeit: ${st.title}` } });
     } else if (st.kind === "vocab") {
       const all = cardsOf(getState(), profile.id, { languageId: st.languageId });
-      const pick = shuffle(all.filter((c) => isDue(c.p))).sort((a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, st.count);
+      const pick = shuffle(all.filter((c) => isDue(c.p) && todayUnit(profile, c.unit.id))).sort((a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, st.count);
       setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all)), mode: kid ? "card" : "type",
         log: { subject: all[0]?.lang.name ?? "Vokabeln", topic: "Heute lernen" } });
     } else if (st.kind === "german") {

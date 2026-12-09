@@ -119,3 +119,12 @@ describe("Arbeit direkt üben", () => {
     }
   });
 });
+
+describe("Lektionen auswählen", () => {
+  it("lässt nicht ausgewählte Lektionen weg", () => {
+    const p2 = { ...profile, today: { units: ["andere"] } };
+    expect(planToday(state(), p2).stations.some((x) => x.kind === "vocab")).toBe(false);
+    const p3 = { ...profile, today: { units: ["u"] } };
+    expect(planToday(state(), p3).stations.some((x) => x.kind === "vocab")).toBe(true);
+  });
+});

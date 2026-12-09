@@ -43,6 +43,11 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
   const base = todayAmounts({ ...(profile ?? { grade: 6 }), grade, today: profile?.today } as Profile);
   const [amounts, setAmounts] = useState<TodaySettings>(profile?.today ?? {});
   const amt = (k: "vocab" | "verbs" | "math" | "grammar") => amounts[k] ?? base[k];
+  const allUnits = useStore((st) => st.data.units);
+  const languages = useStore((st) => st.data.languages);
+  const myUnits = profile ? allUnits.filter((u) => u.profile_id === profile.id) : [];
+  const chosen = amounts.units ?? [];
+  const toggleUnit = (id: string) => setAmounts({ ...amounts, units: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
   const [pinHash, setPinHash] = useState<string | null | undefined>(profile?.pin_hash);
   const [settingPin, setSettingPin] = useState(false);
   const toggle = (s: string) => setSubjects((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]));
@@ -89,6 +94,23 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile?: Profile;
           </div>
         )}
       </div>
+      {!todayMissing && subjects.includes("lang") && amt("vocab") > 0 && myUnits.length > 0 && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Welche Lektionen kommen bei den Vokabeln dran?</span>
+          <div className="typechips">
+            <button type="button" aria-pressed={chosen.length === 0} onClick={() => setAmounts({ ...amounts, units: [] })}>alle Lektionen</button>
+          </div>
+          {languages.filter((l) => myUnits.some((u) => u.language_id === l.id)).map((l) => (
+            <div key={l.id} className="grid" style={{ gap: 4 }}>
+              <span className="small">{l.name}</span>
+              <div className="typechips">{myUnits.filter((u) => u.language_id === l.id).map((u) => (
+                <button type="button" key={u.id} aria-pressed={chosen.includes(u.id)} onClick={() => toggleUnit(u.id)}>{u.name}</button>
+              ))}</div>
+            </div>
+          ))}
+          <span className="small muted">{chosen.length ? "Nur die markierten Lektionen werden abgefragt. Neue Lektionen musst du hier dazu nehmen." : "Alle Lektionen werden abgefragt. Tippe Lektionen an, um nur diese zu üben."} Vokabeln für eine eingetragene Klassenarbeit kommen immer dran.</span>
+        </div>
+      )}
       {!todayMissing && (
         <div className="grid" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 700 }}>Belohnungsziel für die Woche (freiwillig)</span>

@@ -39,7 +39,7 @@ export function planToday(s: State, profile: Profile): Plan {
   if (profile.subjects.includes("lang")) {
     for (const l of langsOfProfile(s, profile.id)) {
       // Vokabeln einer anstehenden Arbeit laufen schon in der Arbeits-Station
-      const due = cardsOf(s, profile.id, { languageId: l.id }).filter((c) => isDue(c.p) && !ex.examUnits.has(c.unit.id)).length;
+      const due = cardsOf(s, profile.id, { languageId: l.id }).filter((c) => isDue(c.p) && !ex.examUnits.has(c.unit.id) && todayUnit(profile, c.unit.id)).length;
       if (!due || !amounts.vocab) continue;
       const count = Math.min(due, amounts.vocab);
       stations.push({ id: `vocab:${l.id}`, kind: "vocab", languageId: l.id, title: `${l.name}: Vokabeln`, count,
@@ -106,10 +106,16 @@ export function planToday(s: State, profile: Profile): Plan {
 }
 
 /** Mengen pro Station: Einstellung des Profils oder Standard (Grundschule kleiner). */
-export function todayAmounts(p: Profile): Required<Omit<TodaySettings, "reward">> {
+export function todayAmounts(p: Profile): Required<Omit<TodaySettings, "reward" | "units">> {
   const kid = isKid(p.grade);
   const d = { vocab: kid ? 8 : 12, verbs: 5, math: kid ? 8 : 6, grammar: 6 };
   return { vocab: p.today?.vocab ?? d.vocab, verbs: p.today?.verbs ?? d.verbs, math: p.today?.math ?? d.math, grammar: p.today?.grammar ?? d.grammar };
+}
+
+/** Ob eine Lektion in „Heute lernen“ abgefragt wird (Auswahl der Eltern; leer = alle). */
+export function todayUnit(p: Profile, unitId: string): boolean {
+  const u = p.today?.units;
+  return !u?.length || u.includes(unitId);
 }
 
 /* ---------- Welche Stationen heute schon geschafft sind (pro Gerät) ---------- */
