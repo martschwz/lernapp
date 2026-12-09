@@ -27,7 +27,7 @@ export const LAT_VERBS: VerbEntry[] = [
 ];
 
 export const PERSONS = ["1. Person Singular", "2. Person Singular", "3. Person Singular", "1. Person Plural", "2. Person Plural", "3. Person Plural"];
-const PERS_DE = ["ich", "du", "er/sie/es", "wir", "ihr", "sie"];
+const PERS_DE = ["ich", "du", "er/sie/es", "wir", "ihr", "sie (mehrere)"];
 const IRREG: Record<string, { de: string; forms: string[]; imp?: [string, string] }> = {
   esse: { de: "sein", forms: ["sum", "es", "est", "sumus", "estis", "sunt"], imp: ["es", "este"] },
   adesse: { de: "da sein", forms: ["adsum", "ades", "adest", "adsumus", "adestis", "adsunt"], imp: ["ades", "adeste"] },

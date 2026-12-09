@@ -119,6 +119,10 @@ const WERDEN = "werde wirst wird werden werdet werden".split(" ");
 export const TEMPORA = ["Präsens", "Präteritum", "Perfekt", "Plusquamperfekt", "Futur I", "Futur II"] as const;
 export const PERS = ["1. Person Singular", "2. Person Singular", "3. Person Singular", "1. Person Plural", "2. Person Plural", "3. Person Plural"];
 const PRON = ["ich", "du", "er", "wir", "ihr", "sie"];
+/** Eindeutige Anzeige der Person: „sie“ kann eine Person oder mehrere meinen. */
+const PERSON_LABEL = ["ich", "du", "er/sie/es (eine Person)", "wir", "ihr", "sie (mehrere)"];
+/** Satzanfänge, bei denen Singular/Plural eindeutig ist (kein mehrdeutiges „Sie“). */
+const SUBJECTS = [["Ich"], ["Du"], ["Er", "Es", "Lena", "Der Junge", "Das Kind"], ["Wir"], ["Ihr"], ["Die Kinder", "Tom und Lena", "Meine Eltern", "Die Mädchen"]];
 
 /** Verbform ohne Pronomen, z. B. tempusForm(gehen, 3, 2) = "ist gegangen". */
 export function tempusForm(v: Verb, tempus: number, person: number): string {
@@ -231,10 +235,11 @@ export const DE_TYPES: DeType[] = [
   { id: "tempus_bilden", name: "Tempusformen bilden", tip: "Perfekt: haben/sein (Präsens) + Partizip II. Plusquamperfekt: hatte/war + Partizip II. Futur I: werden + Infinitiv. Futur II: werden + Partizip II + haben/sein.",
     make: () => { const v = pick(DE_VERBS), t = Math.floor(Math.random() * 6), p = Math.floor(Math.random() * 6); const f = tempusForm(v, t, p);
       const pron = p === 2 ? ["er", "sie", "es"] : [PRON[p]];
-      return { type: "tempus_bilden", prompt: `${v.inf} – ${PRON[p] === "er" ? "er/sie/es" : PRON[p]}`, question: `Bilde das ${TEMPORA[t]}.`, accept: [f, ...pron.map((x) => `${x} ${f}`)], solution: `${pron[0]} ${f}` }; } },
-  { id: "verb_best", name: "Tempus und Person bestimmen", tip: "Tempus: Schau auf das Hilfsverb (hat/ist = Perfekt, hatte/war = Plusquamperfekt, wird = Futur). Person und Numerus erkennst du am Pronomen und an der Endung.",
+      return { type: "tempus_bilden", prompt: `${v.inf} · ${PERSON_LABEL[p]}`, question: `Bilde das ${TEMPORA[t]} (${PERS[p]}). Das Pronomen musst du nicht mitschreiben.`,
+        accept: [f, ...pron.map((x) => `${x} ${f}`)], solution: `${pron[0]} ${f}` }; } },
+  { id: "verb_best", name: "Tempus und Person bestimmen", tip: "Tempus: Schau auf das Hilfsverb (hat/ist = Perfekt, hatte/war = Plusquamperfekt, wird = Futur). Person und Numerus erkennst du am Subjekt und an der Endung: ein Mensch oder Ding = Singular, mehrere = Plural.",
     make: () => { const v = pick(DE_VERBS), t = Math.floor(Math.random() * 6), p = Math.floor(Math.random() * 6);
-      const sentence = `${cap(PRON[p])} ${tempusForm(v, t, p)}.`;
+      const sentence = `${pick(SUBJECTS[p])} ${tempusForm(v, t, p)}.`;
       return Math.random() < 0.6
         ? { type: "verb_best", prompt: sentence, question: "Welches Tempus ist das?", accept: [TEMPORA[t]], solution: TEMPORA[t], options: [...TEMPORA] }
         : { type: "verb_best", prompt: sentence, question: "Welche Person und welcher Numerus?", accept: [PERS[p]], solution: PERS[p], options: PERS }; } },
