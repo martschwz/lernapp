@@ -33,6 +33,7 @@ export default function App() {
   const [view, setView] = useState<View>("home");
   const [langId, setLangId] = useState<string | undefined>();
   const [section, setSection] = useState<GrammarSection | undefined>();
+  const [examId, setExamId] = useState<string | undefined>();
   const [nonce, setNonce] = useState(0); // erzwingt Neustart einer Ansicht beim erneuten Antippen
 
   const profile = profiles.find((p) => p.id === activeId);
@@ -42,7 +43,7 @@ export default function App() {
   if (!session) return <><Login /><Toaster /></>;
   if (!loaded) return <main className="wrap"><div className="card narrow">Wird geladen …</div></main>;
 
-  const go = (v: View, opts?: { languageId?: string; section?: GrammarSection }) => { if (v !== "settings") lockParent(); setLangId(opts?.languageId); setSection(opts?.section); setView(v); setNonce((n) => n + 1); window.scrollTo(0, 0); };
+  const go = (v: View, opts?: { languageId?: string; section?: GrammarSection; examId?: string }) => { if (v !== "settings") lockParent(); setLangId(opts?.languageId); setSection(opts?.section); setExamId(opts?.examId); setView(v); setNonce((n) => n + 1); window.scrollTo(0, 0); };
   const showPicker = !profile || view === "pick";
   // Navigation unten: Heute · Üben · Fortschritt · Eltern
   const kid = !!profile && isKid(profile.grade);
@@ -75,8 +76,8 @@ export default function App() {
             {view === "learn" && <Learn profile={profile} initialLanguageId={langId} onHome={() => go("home")} />}
             {view === "words" && <Words profile={profile} onLearnUnit={(u) => go("learn", { languageId: u.language_id })} />}
             {(view === "grammar" || view === "verbs") && <GrammarHub profile={profile} onHome={() => go("home")} initial={view === "verbs" ? "verbs" : section} />}
-            {view === "exams" && <Exams profile={profile} />}
-            {view === "today" && <Today profile={profile} onHome={() => go("home")} />}
+            {view === "exams" && <Exams profile={profile} onPractice={(id) => go("today", { examId: id })} />}
+            {view === "today" && <Today profile={profile} examId={examId} onHome={() => examId ? go("exams") : go("home")} />}
             {view === "math" && <MathTrainer profile={profile} onHome={() => go("home")} />}
             {view === "import" && <Import profile={profile} onSaved={() => go("words")} />}
             {view === "settings" && <Settings />}

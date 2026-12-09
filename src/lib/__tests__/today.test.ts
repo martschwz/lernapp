@@ -106,3 +106,16 @@ describe("Deutsch-Grammatik", () => {
     expect(st && st.kind === "german" && st.types).toEqual(["wortart", "junktion"]);
   });
 });
+
+describe("Arbeit direkt üben", () => {
+  it("gibt auch am Tag der Arbeit und 20 Tage vorher Aufgaben", async () => {
+    const { stationsForExam } = await import("../exams");
+    for (const plus of [0, 20]) {
+      const d = new Date(); d.setDate(d.getDate() + plus);
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const ex = { id: "x", profile_id: "p", subject: "Deutsch", title: "KA", date, unit_ids: ["u"], topic_ids: [], lat_types: ["de:wortart"], grade: "", note: "" };
+      const r = stationsForExam(state({ exams: [ex] }), profile, ex, 8, true);
+      expect(r.stations.map((x) => x.kind).sort()).toEqual(["examVocab", "german"]);
+    }
+  });
+});

@@ -20,7 +20,7 @@ import { countdown } from "./Exams";
 import type { View } from "../App";
 import type { GrammarSection } from "./EnglishGrammar";
 
-type Go = (v: View, opts?: { languageId?: string; section?: GrammarSection }) => void;
+type Go = (v: View, opts?: { languageId?: string; section?: GrammarSection; examId?: string }) => void;
 const DATE = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
 export function Home({ profile, go }: { profile: Profile; go: Go }) {
@@ -99,7 +99,7 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
       {exam && (() => {
         const r = readiness(s, profile.id, exam);
         return (
-          <button className="infocard" onClick={() => go("exams")}>
+          <button className="infocard" onClick={() => go("today", { examId: exam.id })}>
             <span className="iconbox warm"><Icon name="calendar" /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <b>{exam.title}</b>

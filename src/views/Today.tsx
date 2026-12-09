@@ -4,8 +4,8 @@ import { getState, useStore, type Profile } from "../lib/store";
 import { cardsOf, isKid, progressMap } from "../lib/selectors";
 import { isDue, shuffle } from "../lib/srs";
 import { allKeys, itemFromKey } from "../lib/math";
-import { doneStations, markStationDone, planToday, type Station } from "../lib/today";
-import { gradeEstimate } from "../lib/exams";
+import { doneStations, markStationDone, planToday, todayAmounts, type Station } from "../lib/today";
+import { gradeEstimate, stationsForExam } from "../lib/exams";
 import { Quiz, type QuizItem, type QuizResult } from "../components/Quiz";
 import { vocabItem } from "./Vocab";
 import { pickVerbs, VerbQuiz } from "./Verbs";
@@ -27,11 +27,19 @@ type Running =
   | { st: Station; kind: "english"; tasks: EnTask[] }
   | { st: Station; kind: "german"; tasks: DeTask[] };
 
-export function Today({ profile, onHome }: { profile: Profile; onHome: () => void }) {
+export function Today({ profile, onHome, examId }: { profile: Profile; onHome: () => void; examId?: string }) {
   const s = useStore((x) => x);
-  // Plan beim Öffnen einmal festlegen, damit er sich während des Lernens nicht verschiebt
-  const [plan] = useState(() => planToday(getState(), profile));
-  const [done, setDone] = useState<string[]>(() => doneStations(profile.id));
+  const exam = examId ? s.data.exams.find((e) => e.id === examId) : undefined;
+  // Plan beim Öffnen einmal festlegen, damit er sich während des Lernens nicht verschiebt.
+  // Mit examId: nur der Stoff dieser einen Arbeit (freiwillig üben, beliebig oft).
+  const [plan] = useState(() => {
+    const st = getState();
+    const e = examId ? st.data.exams.find((x) => x.id === examId) : undefined;
+    if (!e) return planToday(st, profile);
+    const r = stationsForExam(st, profile, e, todayAmounts(profile).math || 8, true);
+    return { stations: r.stations as Station[], hints: r.hints };
+  });
+  const [done, setDone] = useState<string[]>(() => examId ? [] : doneStations(profile.id));
   const [run, setRun] = useState<Running | null>(null);
   const [results, setResults] = useState<Record<string, QuizResult>>({});
   const [between, setBetween] = useState<Station | null>(null);
@@ -120,7 +128,7 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
                 <button className="btn" onClick={() => setBetween(null)}>Pause</button>
                 <button className="btn primary big" onClick={() => begin(next)}>Weiter: {next.title}</button>
               </>
-            ) : <button className="btn primary big" onClick={onHome}>Zur Übersicht</button>}
+            ) : <button className="btn primary big" onClick={onHome}>{exam ? "Zurück" : "Zur Übersicht"}</button>}
           </div>
         </section>
       </div>
@@ -131,8 +139,12 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
   return (
     <div className="grid narrow">
       <section className="card grid">
-        <h2>Heute lernen</h2>
-        {plan.stations.length === 0 ? (
+        <h2>{exam ? `Üben: ${exam.title}` : "Heute lernen"}</h2>
+        {exam && plan.stations.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>Für diese Arbeit ist noch kein Stoff ausgewählt. Tippe bei der Arbeit auf „Bearbeiten“ und wähle Lektionen, Kapitel oder Grammatik aus.</p>
+        ) : exam && open.length === 0 ? (
+          <p style={{ margin: 0 }}>🏆 Alles geschafft! Du kannst jederzeit nochmal üben.</p>
+        ) : plan.stations.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>Für heute ist nichts fällig. Super! Du kannst trotzdem freiwillig üben, z. B. neue Vokabeln oder Mathe.</p>
         ) : open.length === 0 ? (
           <p style={{ margin: 0 }}>🏆 Alles geschafft für heute. Morgen geht es weiter!</p>
@@ -158,7 +170,7 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
         {open.length > 0 && <button className="btn primary big" onClick={() => begin(open[0])}>{open.length === plan.stations.length ? "Los geht's" : "Weitermachen"}</button>}
         {plan.hints.map((h) => <p key={h} className="small muted" style={{ margin: 0 }}>{h}</p>)}
       </section>
-      <p className="small muted">Der Plan nimmt alles, was heute im Karteikasten fällig ist. Bei Mathe kommt das aktuelle Thema dran ({s.data.topics.some((t) => t.profile_id === profile.id && t.status === 1) ? "aus „Kapitel im Buch“" : "noch nicht festgelegt"}) und dazu ältere Themen zur Wiederholung.</p>
+      {!exam && <p className="small muted">Der Plan nimmt alles, was heute im Karteikasten fällig ist. Bei Mathe kommt das aktuelle Thema dran ({s.data.topics.some((t) => t.profile_id === profile.id && t.status === 1) ? "aus „Kapitel im Buch“" : "noch nicht festgelegt"}) und dazu ältere Themen zur Wiederholung.</p>}
     </div>
   );
 }

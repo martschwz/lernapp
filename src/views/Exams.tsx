@@ -14,7 +14,7 @@ const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 export const fmtDate = (d: string) => { const [y, m, day] = d.split("-").map(Number); const x = new Date(y, m - 1, day); return `${WD[x.getDay()]} ${day}.${m}.`; };
 export const countdown = (d: string) => { const n = daysUntil(d); return n === 0 ? "heute" : n === 1 ? "morgen" : n > 0 ? `noch ${n} Tage` : `vor ${-n} Tagen`; };
 
-export function Exams({ profile }: { profile: Profile }) {
+export function Exams({ profile, onPractice }: { profile: Profile; onPractice: (examId: string) => void }) {
   const s = useStore((x) => x);
   const missing = s.missingTables.includes("exams");
   const [edit, setEdit] = useState<string | null>(null);
@@ -38,14 +38,14 @@ export function Exams({ profile }: { profile: Profile }) {
       </section>
       {edit === "new" && <ExamForm profile={profile} onDone={() => setEdit(null)} />}
       {upcoming.length === 0 && edit !== "new" && <div className="card muted">Keine Termine eingetragen.</div>}
-      {upcoming.map((e) => edit === e.id ? <ExamForm key={e.id} profile={profile} exam={e} onDone={() => setEdit(null)} /> : <ExamCard key={e.id} exam={e} profile={profile} onEdit={() => setEdit(e.id)} />)}
+      {upcoming.map((e) => edit === e.id ? <ExamForm key={e.id} profile={profile} exam={e} onDone={() => setEdit(null)} /> : <ExamCard key={e.id} exam={e} profile={profile} onEdit={() => setEdit(e.id)} onPractice={() => onPractice(e.id)} />)}
       {past.length > 0 && <h3 style={{ marginTop: 8 }}>Vorbei</h3>}
       {past.map((e) => edit === e.id ? <ExamForm key={e.id} profile={profile} exam={e} onDone={() => setEdit(null)} /> : <ExamCard key={e.id} exam={e} profile={profile} onEdit={() => setEdit(e.id)} />)}
     </div>
   );
 }
 
-function ExamCard({ exam: e, profile, onEdit }: { exam: Exam; profile: Profile; onEdit: () => void }) {
+function ExamCard({ exam: e, profile, onEdit, onPractice }: { exam: Exam; profile: Profile; onEdit: () => void; onPractice?: () => void }) {
   const s = useStore((x) => x);
   const r = readiness(s, profile.id, e);
   const d = daysUntil(e.date);
@@ -63,6 +63,7 @@ function ExamCard({ exam: e, profile, onEdit }: { exam: Exam; profile: Profile; 
           <span className="small muted">{Math.round(r * 100)} % sitzen schon sicher</span>
         </div>
       )}
+      {d >= 0 && onPractice && <button className="btn primary" onClick={onPractice}>Jetzt üben</button>}
       {d < 0 && (
         <div className="row">
           <label className="small" htmlFor={`g-${e.id}`} style={{ fontWeight: 700 }}>Note:</label>

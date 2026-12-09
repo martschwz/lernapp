@@ -71,45 +71,60 @@ export function examStations(s: State, profile: Profile, mathCount: number): { s
   for (const e of upcomingExams(s, profile.id)) {
     const days = daysUntil(e.date);
     if (days > PLAN_DAYS || days === 0) continue;
-    const probe = days <= PROBE_DAYS;
-    const when = days === 1 ? "morgen" : `in ${days} Tagen`;
-    const c = examContent(s, profile.id, e);
+    const r = stationsForExam(s, profile, e, mathCount);
+    stations.push(...r.stations); hints.push(...r.hints);
     e.unit_ids.forEach((u) => examUnits.add(u));
-
-    if (c.cards.length) {
-      let pick;
-      if (probe) pick = shuffle(c.cards).slice(0, 40);
-      else {
-        // Noch nicht Sichere gleichmäßig auf die Tage bis zur Arbeit verteilen, Fällige zuerst
-        const open = c.cards.filter((x) => (x.p?.box ?? 0) < 3 || isDue(x.p));
-        const perDay = Math.min(30, Math.max(5, Math.ceil(open.length / Math.max(1, days - PROBE_DAYS))));
-        pick = shuffle(open).sort((a, b) => Number(isDue(b.p)) - Number(isDue(a.p)) || (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, perDay);
-      }
-      if (pick.length) stations.push({ id: `exam:${e.id}:vocab`, kind: "examVocab", examId: e.id, probe, cardIds: pick.map((x) => x.card.id), count: pick.length,
-        title: `${e.title} (${when})${probe ? ": Probetest" : ""}`, detail: probe ? `${pick.length} Vokabeln aus dem ganzen Stoff` : `${pick.length} Vokabeln, die noch nicht sicher sitzen`, minutes: Math.ceil(pick.length * 0.3) });
-    }
-    if (c.fracTypes.length) {
-      mathCovered = true;
-      const n = probe ? 12 : Math.max(mathCount, 8);
-      stations.push({ id: `exam:${e.id}:math`, kind: "frac", examId: e.id, probe, current: c.fracTypes, review: [], count: n,
-        title: `${e.title} (${when})${probe ? ": Probearbeit" : ""}`, detail: probe ? `${n} gemischte Aufgaben wie in der Arbeit` : `${n} Aufgaben zum Stoff der Arbeit`, minutes: Math.ceil(n * 0.8) });
-    }
-    if (c.latTypes.length) {
-      const n = probe ? 12 : 8;
-      stations.push({ id: `exam:${e.id}:latin`, kind: "latin", examId: e.id, probe, types: c.latTypes, count: n,
-        title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.4) });
-    }
-    if (c.deTypes.length) {
-      const n = probe ? 15 : 10;
-      stations.push({ id: `exam:${e.id}:german`, kind: "german", examId: e.id, probe, types: c.deTypes, count: n,
-        title: `${e.title} (${when})${probe ? ": Probetest" : ""}`, detail: `${n} Grammatik-Aufgaben`, minutes: Math.ceil(n * 0.4) });
-    }
-    if (c.enTypes.length) {
-      const n = probe ? 12 : 8;
-      stations.push({ id: `exam:${e.id}:english`, kind: "english", examId: e.id, probe, types: c.enTypes, count: n,
-        title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.5) });
-    }
-    if (c.heft.length) hints.push(`Für „${e.title}“ im Heft wiederholen: ${c.heft.map((t) => t.name.replace(/^\d+ /, "")).join(", ")}.`);
+    if (r.mathCovered) mathCovered = true;
   }
   return { stations, hints, examUnits, mathCovered };
+}
+
+/** Stationen für eine einzelne Arbeit. `force` = freiwillig üben (auch, wenn alles schon sitzt). */
+export function stationsForExam(s: State, profile: Profile, e: Exam, mathCount: number, force = false): { stations: ExamStation[]; hints: string[]; mathCovered: boolean } {
+  const stations: ExamStation[] = [];
+  const hints: string[] = [];
+  let mathCovered = false;
+  const days = daysUntil(e.date);
+  const probe = days <= PROBE_DAYS;
+  const when = days <= 0 ? "heute" : days === 1 ? "morgen" : `in ${days} Tagen`;
+  const c = examContent(s, profile.id, e);
+
+  if (c.cards.length) {
+    let pick;
+    if (probe) pick = shuffle(c.cards).slice(0, 40);
+    else {
+      // Noch nicht Sichere gleichmäßig auf die Tage bis zur Arbeit verteilen, Fällige zuerst
+      const open = c.cards.filter((x) => (x.p?.box ?? 0) < 3 || isDue(x.p));
+      const perDay = Math.min(30, Math.max(5, Math.ceil(open.length / Math.max(1, days - PROBE_DAYS))));
+      pick = shuffle(open).sort((a, b) => Number(isDue(b.p)) - Number(isDue(a.p)) || (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, perDay);
+      // Beim freiwilligen Üben auch dann etwas abfragen, wenn schon alles sitzt
+      if (!pick.length && force) pick = shuffle(c.cards).slice(0, 20);
+    }
+    if (pick.length) stations.push({ id: `exam:${e.id}:vocab`, kind: "examVocab", examId: e.id, probe, cardIds: pick.map((x) => x.card.id), count: pick.length,
+      title: `${e.title} (${when})${probe ? ": Probetest" : ""}`, detail: probe ? `${pick.length} Vokabeln aus dem ganzen Stoff` : `${pick.length} Vokabeln, die noch nicht sicher sitzen`, minutes: Math.ceil(pick.length * 0.3) });
+  }
+  if (c.fracTypes.length) {
+    mathCovered = true;
+    const n = probe ? 12 : Math.max(mathCount, 8);
+    stations.push({ id: `exam:${e.id}:math`, kind: "frac", examId: e.id, probe, current: c.fracTypes, review: [], count: n,
+      title: `${e.title} (${when})${probe ? ": Probearbeit" : ""}`, detail: probe ? `${n} gemischte Aufgaben wie in der Arbeit` : `${n} Aufgaben zum Stoff der Arbeit`, minutes: Math.ceil(n * 0.8) });
+  }
+  if (c.latTypes.length) {
+    const n = probe ? 12 : 8;
+    stations.push({ id: `exam:${e.id}:latin`, kind: "latin", examId: e.id, probe, types: c.latTypes, count: n,
+      title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.4) });
+  }
+  if (c.deTypes.length) {
+    const n = probe ? 15 : 10;
+    stations.push({ id: `exam:${e.id}:german`, kind: "german", examId: e.id, probe, types: c.deTypes, count: n,
+      title: `${e.title} (${when})${probe ? ": Probetest" : ""}`, detail: `${n} Grammatik-Aufgaben`, minutes: Math.ceil(n * 0.4) });
+  }
+  if (c.enTypes.length) {
+    const n = probe ? 12 : 8;
+    stations.push({ id: `exam:${e.id}:english`, kind: "english", examId: e.id, probe, types: c.enTypes, count: n,
+      title: `${e.title} (${when}): Grammatik`, detail: `${n} Aufgaben`, minutes: Math.ceil(n * 0.5) });
+  }
+  if (c.heft.length) hints.push(`Für „${e.title}“ im Heft wiederholen: ${c.heft.map((t) => t.name.replace(/^\d+ /, "")).join(", ")}.`);
+
+  return { stations, hints, mathCovered };
 }
