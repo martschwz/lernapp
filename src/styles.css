@@ -311,3 +311,4 @@ body.kid .mcard { font-size: 1.1rem; }
 /* Während einer Abfrage oder eines Spiels: Navigation unten ausblenden (mehr Platz, kein versehentliches Wegtippen) */
 body:has(.quiz) .bottomnav { display: none; }
 body:has(.quiz) main.withnav { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+mark.hl { background: var(--warn-bg); color: inherit; border-bottom: 3px solid var(--box2); border-radius: 4px; padding: 0 3px; }

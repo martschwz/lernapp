@@ -95,3 +95,14 @@ describe("Englisch-Grammatik", () => {
     expect(st && st.kind === "english" && st.types).toEqual(["adverb"]);
   });
 });
+
+describe("Deutsch-Grammatik", () => {
+  it("Deutsch-Arbeit in 2 Tagen gibt einen Probetest mit allen Themen", () => {
+    const d = new Date(); d.setDate(d.getDate() + 2);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const ex = { id: "x", profile_id: "p", subject: "Deutsch", title: "Klassenarbeit Wortarten", date, unit_ids: [], topic_ids: [], lat_types: ["de:wortart", "de:junktion"], grade: "", note: "" };
+    const st = planToday(state({ exams: [ex] }), profile).stations.find((x) => x.kind === "german");
+    expect(st && st.kind === "german" && st.probe).toBe(true);
+    expect(st && st.kind === "german" && st.types).toEqual(["wortart", "junktion"]);
+  });
+});

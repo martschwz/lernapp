@@ -1,6 +1,6 @@
 // "Üben": alle Lernbereiche als große Kacheln.
 import { useStore, type Profile } from "../lib/store";
-import { cardsOf, isKid, learnsEnglish, learnsLatin, showVerbs } from "../lib/selectors";
+import { cardsOf, isKid, learnsEnglish, learnsLatin, showGerman, showVerbs } from "../lib/selectors";
 import { isDue } from "../lib/srs";
 import { upcomingExams } from "../lib/exams";
 import { countdown } from "./Exams";
@@ -12,11 +12,11 @@ export function Practice({ profile, go }: { profile: Profile; go: (v: View) => v
   const kid = isKid(profile.grade);
   const lang = profile.subjects.includes("lang");
   const due = lang ? cardsOf(s, profile.id).filter((c) => isDue(c.p)).length : 0;
-  const grammar = lang && (learnsEnglish(s, profile.id) || learnsLatin(s, profile.id) || showVerbs(profile));
+  const grammar = showGerman(profile) || (lang && (learnsEnglish(s, profile.id) || learnsLatin(s, profile.id) || showVerbs(profile)));
   const exam = s.missingTables.includes("exams") ? undefined : upcomingExams(s, profile.id)[0];
   const items: { v: View; short: React.ReactNode; name: string; info: string; tint: string; ink: string }[] = [
     ...(lang ? [{ v: "learn" as View, short: "Vo", name: "Vokabeln lernen", info: due ? `${due} Wörter fällig` : "alles wiederholt", tint: "var(--tint-teal)", ink: "var(--ink-teal)" }] : []),
-    ...(grammar && !kid ? [{ v: "grammar" as View, short: "Gr", name: "Grammatik", info: "Englisch, Verben, Latein", tint: "var(--tint-purple)", ink: "var(--ink-purple)" }] : []),
+    ...(grammar && !kid ? [{ v: "grammar" as View, short: "Gr", name: "Grammatik", info: [showGerman(profile) && "Deutsch", learnsEnglish(s, profile.id) && "Englisch", showVerbs(profile) && lang && "Verben", learnsLatin(s, profile.id) && "Latein"].filter(Boolean).join(", "), tint: "var(--tint-purple)", ink: "var(--ink-purple)" }] : []),
     ...(profile.subjects.includes("math") ? [{ v: "math" as View, short: kid ? "1×1" : "½", name: kid ? "Einmaleins & Rechnen" : "Mathe", info: kid ? "1×1, Plus und Minus" : "Brüche, Dezimalzahlen, Kapitel im Buch", tint: "var(--tint-blue)", ink: "var(--accent)" }] : []),
     ...(lang || profile.subjects.includes("math") ? [{ v: "games" as View, short: <Icon name="grid" />, name: "Lernspiele", info: lang ? "Memory, Zuordnen, Buchstabensalat, 1×1-Rennen" : "1×1-Rennen", tint: "var(--tint-purple)", ink: "var(--ink-purple)" }] : []),
     ...(!s.missingTables.includes("exams") ? [{ v: "exams" as View, short: <Icon name="calendar" />, name: "Klassenarbeiten & Tests", info: exam ? `${exam.title}: ${countdown(exam.date)}` : "Termine eintragen", tint: "var(--tint-orange)", ink: "var(--ink-orange)" }] : []),

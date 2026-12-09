@@ -57,7 +57,7 @@ export function GrammarQuiz({ tasks, profileId, onEnd, topic, kind }: { tasks: G
       <div className="progress"><i style={{ width: `${(i / tasks.length) * 100}%` }} /></div>
       <div className="flash">
         <span className="from">{kind.label} · {typeName}</span>
-        <div className={`q${t.prompt.length > 28 ? " sentence" : ""}`}>{t.prompt}</div>
+        <div className={`q${t.prompt.length > 28 ? " sentence" : ""}`}>{marked(t.prompt)}</div>
         <div className="muted" style={{ fontWeight: 700 }}>{t.question}</div>
       </div>
       <form className="grid" onSubmit={(e) => { e.preventDefault(); if (ok !== null) next(); else if (!t.options) grade(given); }}>
@@ -96,4 +96,9 @@ export function GrammarQuiz({ tasks, profileId, onEnd, topic, kind }: { tasks: G
       </form>
     </div>
   );
+}
+
+/** "**Wort**" im Aufgabentext hervorheben. */
+function marked(text: string) {
+  return text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <mark key={i} className="hl">{part}</mark> : part));
 }

@@ -5,6 +5,8 @@ import { langsOfProfile } from "../lib/selectors";
 import { daysUntil, readiness } from "../lib/exams";
 import { LAT_TYPES } from "../lib/latin";
 import { EN_TYPES } from "../lib/english";
+import { DE_TYPES } from "../lib/german";
+import { showGerman } from "../lib/selectors";
 import { ensureParent } from "../lib/pin";
 import { Confirm, toast } from "../components/ui";
 
@@ -76,7 +78,7 @@ function ExamCard({ exam: e, profile, onEdit }: { exam: Exam; profile: Profile; 
 function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; onDone: () => void }) {
   const s = useStore((x) => x);
   const langs = langsOfProfile(s, profile.id);
-  const subjects = [...langs.map((l) => l.name), ...(profile.subjects.includes("math") ? ["Mathe"] : []), "Sonstiges"];
+  const subjects = [...(showGerman(profile) && !langs.some((l) => l.name === "Deutsch") ? ["Deutsch"] : []), ...langs.map((l) => l.name), ...(profile.subjects.includes("math") ? ["Mathe"] : []), "Sonstiges"];
   const [subject, setSubject] = useState(exam?.subject ?? subjects[0] ?? "Mathe");
   const [title, setTitle] = useState(exam?.title ?? "");
   const [date, setDate] = useState(exam?.date ?? "");
@@ -98,7 +100,8 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
     upsert("exams", [{
       ...(exam ?? { id: newId(), grade: "" }), profile_id: profile.id, subject, title: title.trim(), date, note: note.trim(),
       unit_ids: lang ? units : [], topic_ids: subject === "Mathe" ? topics : [],
-      lat_types: isLatin ? lat.filter((x) => !x.startsWith("en:")) : isEnglish ? lat.filter((x) => x.startsWith("en:")) : [],
+      lat_types: isLatin ? lat.filter((x) => !x.startsWith("en:") && !x.startsWith("de:")) : isEnglish ? lat.filter((x) => x.startsWith("en:"))
+        : subject === "Deutsch" ? lat.filter((x) => x.startsWith("de:")) : [],
     } as Exam]);
     toast(exam ? "Gespeichert" : "Termin eingetragen");
     onDone();
@@ -123,6 +126,13 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
         <div className="grid" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 700 }}>Welche Grammatik kommt dran?</span>
           <div className="typechips">{LAT_TYPES.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(t.id)} onClick={() => toggle(lat, setLat, t.id)}>{t.name}</button>)}</div>
+        </div>
+      )}
+      {subject === "Deutsch" && showGerman(profile) && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Welche Grammatik kommt dran?</span>
+          <div className="typechips">{DE_TYPES.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`de:${t.id}`)} onClick={() => toggle(lat, setLat, `de:${t.id}`)}>{t.name}</button>)}</div>
+          <button type="button" className="btn sm ghost" style={{ justifySelf: "start" }} onClick={() => setLat([...new Set([...lat, ...DE_TYPES.map((t) => `de:${t.id}`)])])}>alle auswählen</button>
         </div>
       )}
       {isEnglish && (

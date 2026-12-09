@@ -1,7 +1,8 @@
 // Englisch-Grammatik-Trainer (Green Line 2) und der gemeinsame Bereich "Grammatik".
 import { useState } from "react";
 import { useStore, type Profile } from "../lib/store";
-import { learnsEnglish, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
+import { learnsEnglish, learnsLatin, progressMap, showGerman, showVerbs } from "../lib/selectors";
+import { GermanGrammar } from "./GermanGrammar";
 import { BOX_COLORS, isDue, shuffle } from "../lib/srs";
 import { checkEn, EN_TYPES, enTypeById, enTypeKey, type EnTask } from "../lib/english";
 import { Summary, type QuizResult } from "../components/Quiz";
@@ -68,22 +69,24 @@ export function EnglishGrammar({ profile, onHome, header }: { profile: Profile; 
   );
 }
 
-export type GrammarSection = "en" | "verbs" | "la";
+export type GrammarSection = "de" | "en" | "verbs" | "la";
 
 /** Bereich "Grammatik": Englisch, unregelmäßige Verben, Latein – je nachdem, was das Profil lernt. */
 export function GrammarHub({ profile, onHome, initial }: { profile: Profile; onHome: () => void; initial?: GrammarSection }) {
   const s = useStore((x) => x);
   const options: [GrammarSection, string][] = [
+    ...(showGerman(profile) ? [["de", "Deutsch"]] as [GrammarSection, string][] : []),
     ...(learnsEnglish(s, profile.id) ? [["en", "Englisch"]] as [GrammarSection, string][] : []),
     ...(showVerbs(profile) ? [["verbs", "Unregelmäßige Verben"]] as [GrammarSection, string][] : []),
     ...(learnsLatin(s, profile.id) ? [["la", "Latein"]] as [GrammarSection, string][] : []),
   ];
   const [sec, setSec] = useState<GrammarSection>(initial && options.some(([k]) => k === initial) ? initial : options[0]?.[0] ?? "en");
-  if (!options.length) return <section className="card narrow">Grammatik gibt es, sobald eine Lektion in Englisch oder Latein angelegt ist.</section>;
+  if (!options.length) return <section className="card narrow">Grammatik gibt es ab Klasse 5 und sobald eine Lektion in Englisch oder Latein angelegt ist.</section>;
   // Der Umschalter erscheint nur auf den Auswahl-Seiten, nicht während einer Runde
   const header = options.length > 1 ? <Seg value={sec} options={options} onChange={setSec} /> : null;
   return (
     <div className="narrow">
+      {sec === "de" && <GermanGrammar profile={profile} onHome={onHome} header={header} />}
       {sec === "en" && <EnglishGrammar profile={profile} onHome={onHome} header={header} />}
       {sec === "verbs" && <VerbTrainer profile={profile} onHome={onHome} header={header} />}
       {sec === "la" && <LatinGrammar profile={profile} onHome={onHome} header={header} />}

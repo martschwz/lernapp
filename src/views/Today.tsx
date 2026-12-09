@@ -14,6 +14,8 @@ import type { Task } from "../lib/fractions";
 import type { Verb } from "../lib/verbs";
 import type { LatTask } from "../lib/latin";
 import type { EnTask } from "../lib/english";
+import type { DeTask } from "../lib/german";
+import { buildDeTasks, GermanQuiz } from "./GermanGrammar";
 import { buildEnTasks, EnglishQuiz } from "./EnglishGrammar";
 import { buildLatTasks, LatinQuiz, loadLatOptions } from "./LatinGrammar";
 
@@ -22,7 +24,8 @@ type Running =
   | { st: Station; kind: "verbs"; verbs: Verb[] }
   | { st: Station; kind: "frac"; tasks: Task[] }
   | { st: Station; kind: "latin"; tasks: LatTask[] }
-  | { st: Station; kind: "english"; tasks: EnTask[] };
+  | { st: Station; kind: "english"; tasks: EnTask[] }
+  | { st: Station; kind: "german"; tasks: DeTask[] };
 
 export function Today({ profile, onHome }: { profile: Profile; onHome: () => void }) {
   const s = useStore((x) => x);
@@ -50,6 +53,8 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
       const pick = shuffle(all.filter((c) => isDue(c.p))).sort((a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, st.count);
       setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all)), mode: kid ? "card" : "type",
         log: { subject: all[0]?.lang.name ?? "Vokabeln", topic: "Heute lernen" } });
+    } else if (st.kind === "german") {
+      setRun({ st, kind: "german", tasks: buildDeTasks(pm, st.types, st.count) });
     } else if (st.kind === "english") {
       setRun({ st, kind: "english", tasks: buildEnTasks(pm, st.types, st.count) });
     } else if (st.kind === "latin") {
@@ -80,6 +85,8 @@ export function Today({ profile, onHome }: { profile: Profile; onHome: () => voi
   if (run) {
     if (run.kind === "quiz") return <Quiz items={run.items} mode={run.mode} profileId={profile.id} log={run.log}
       onDone={(r) => finish(run.st, r, true)} onQuit={(r) => finish(run.st, r, false)} />;
+    if (run.kind === "german") return <GermanQuiz tasks={run.tasks} profileId={profile.id} topic={"examId" in run.st && run.st.examId ? (run.st.probe ? `Probetest: ${run.st.title}` : `Klassenarbeit: ${run.st.title}`) : "Heute lernen · Grammatik"}
+      onEnd={(r) => finish(run.st, r, r.right + r.wrong >= run.tasks.length)} />;
     if (run.kind === "english") return <EnglishQuiz tasks={run.tasks} profileId={profile.id} topic={"examId" in run.st && run.st.examId ? `Klassenarbeit: ${run.st.title}` : "Heute lernen · Grammatik"}
       onEnd={(r) => finish(run.st, r, r.right + r.wrong >= run.tasks.length)} />;
     if (run.kind === "latin") return <LatinQuiz tasks={run.tasks} profileId={profile.id} topic="Heute lernen · Grammatik"

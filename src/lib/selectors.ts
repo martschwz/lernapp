@@ -56,3 +56,6 @@ export function learnsLatin(s: State, profileId: string): boolean {
 export function learnsEnglish(s: State, profileId: string): boolean {
   return langsOfProfile(s, profileId).some((l) => l.short.toUpperCase() === "EN" || /englisch|english/i.test(l.name));
 }
+
+/** Deutsch-Grammatik für Schulkinder ab Klasse 5. */
+export const showGerman = (p: { grade: number }) => p.grade >= 5;

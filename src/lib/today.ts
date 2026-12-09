@@ -2,7 +2,8 @@
 // Wiederholungsmix: aktuelles Mathe-Thema (im Kapitel-Tracker "wird geübt") plus ältere Themen.
 import type { State } from "./store";
 import type { Profile, TodaySettings } from "./types";
-import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showVerbs } from "./selectors";
+import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showGerman, showVerbs } from "./selectors";
+import { DE_TYPES, deTypeKey } from "./german";
 import { EN_TYPES, enTypeKey } from "./english";
 import { LAT_TYPES, latTypeKey } from "./latin";
 import { dayKey, isDue } from "./srs";
@@ -19,6 +20,7 @@ export type Station =
   | { id: string; kind: "times"; title: string; detail: string; count: number; minutes: number }
   | { id: string; kind: "latin"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
   | { id: string; kind: "english"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
+  | { id: string; kind: "german"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
   | ExamStation;
 
 export type Plan = { stations: Station[]; hints: string[] };
@@ -59,6 +61,13 @@ export function planToday(s: State, profile: Profile): Plan {
     const due = started.filter((id) => isDue(pm.get(latTypeKey(id))));
     if (due.length) stations.push({ id: "latin", kind: "latin", title: "Latein: Grammatik", types: due, count: amounts.grammar,
       detail: due.map((id) => LAT_TYPES.find((t) => t.id === id)!.name).join(", "), minutes: Math.ceil(amounts.grammar * 0.4) });
+  }
+
+  // 2b2) Deutsch-Grammatik: begonnene Themen, fällige zuerst
+  if (amounts.grammar && showGerman(profile)) {
+    const due = DE_TYPES.map((t) => t.id).filter((id) => pm.has(deTypeKey(id)) && isDue(pm.get(deTypeKey(id))));
+    if (due.length) stations.push({ id: "german", kind: "german", title: "Deutsch: Grammatik", types: due, count: amounts.grammar,
+      detail: due.map((id) => DE_TYPES.find((t) => t.id === id)!.name).join(", "), minutes: Math.ceil(amounts.grammar * 0.4) });
   }
 
   // 2c) Englisch-Grammatik: begonnene Themen, fällige zuerst

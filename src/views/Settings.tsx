@@ -12,6 +12,7 @@ import { fracLabel } from "./Fractions";
 import { plain } from "../lib/fractions";
 import { latTypeById } from "../lib/latin";
 import { enTypeById } from "../lib/english";
+import { deTypeById } from "../lib/german";
 import { daysUntil, readiness } from "../lib/exams";
 import { countdown, fmtDate } from "./Exams";
 
@@ -262,6 +263,7 @@ function label(key: string): string {
   if (t === "frac") return fracLabel(key);
   if (t === "lat") return `Latein: ${latTypeById(a)?.name ?? a}`;
   if (t === "eng") return `Englisch: ${enTypeById(a)?.name ?? a}`;
+  if (t === "deu") return `Deutsch: ${deTypeById(a)?.name ?? a}`;
   return key;
 }
 

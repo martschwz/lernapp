@@ -2,7 +2,8 @@
 // Für Klasse 1–4 eine eigene, einfachere Startseite mit großen Knöpfen und Vorlesen.
 import { useState } from "react";
 import { useStore, type Profile } from "../lib/store";
-import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showVerbs } from "../lib/selectors";
+import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showGerman, showVerbs } from "../lib/selectors";
+import { DE_TYPES, deTypeKey } from "../lib/german";
 import { isDue, streak } from "../lib/srs";
 import { doneStations, planToday } from "../lib/today";
 import { daysUntil, readiness, upcomingExams } from "../lib/exams";
@@ -45,10 +46,11 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
   const minutes = open.reduce((n, x) => n + x.minutes, 0);
   const langs = profile.subjects.includes("lang") ? langsOfProfile(s, profile.id) : [];
   const grammarDue = [
+    ...(showGerman(profile) ? DE_TYPES.map((t) => deTypeKey(t.id)) : []),
     ...(learnsEnglish(s, profile.id) ? EN_TYPES.map((t) => enTypeKey(t.id)) : []),
     ...(learnsLatin(s, profile.id) ? LAT_TYPES.map((t) => latTypeKey(t.id)) : []),
   ].filter((k) => pm.has(k) && isDue(pm.get(k))).length;
-  const hasGrammar = learnsEnglish(s, profile.id) || learnsLatin(s, profile.id) || showVerbs(profile);
+  const hasGrammar = showGerman(profile) || learnsEnglish(s, profile.id) || learnsLatin(s, profile.id) || showVerbs(profile);
   const current = s.data.topics.find((t) => t.profile_id === profile.id && t.status === 1 && typesForSection(t.name).length);
   const fracDue = FRAC_TYPES.filter((t) => pm.has(typeKey(t.id)) && isDue(pm.get(typeKey(t.id)))).length;
 
@@ -57,7 +59,7 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
       const due = cardsOf(s, profile.id, { languageId: l.id }).filter((c) => isDue(c.p)).length;
       return { short: l.short, name: l.name, info: due ? `${due} Wörter fällig` : "alles wiederholt", tint: `color-mix(in srgb, ${l.color} 16%, var(--surface))`, ink: l.color, onClick: () => go("learn", { languageId: l.id }) };
     }),
-    ...(hasGrammar ? [{ short: "Gr", name: "Grammatik", info: grammarDue ? `${grammarDue} Themen fällig` : "Englisch, Verben, Latein", tint: "var(--tint-purple)", ink: "var(--ink-purple)", onClick: () => go("grammar") }] : []),
+    ...(hasGrammar ? [{ short: "Gr", name: "Grammatik", info: grammarDue ? `${grammarDue} Themen fällig` : "Deutsch, Englisch, Latein", tint: "var(--tint-purple)", ink: "var(--ink-purple)", onClick: () => go("grammar") }] : []),
     ...(profile.subjects.includes("math") ? [{ short: "½", name: "Mathe", info: current ? current.name.replace(/^\d+ /, "") : fracDue ? `${fracDue} Themen fällig` : "Brüche, 1×1, Buch", tint: "var(--tint-blue)", ink: "var(--accent)", onClick: () => go("math") }] : []),
   ];
 
