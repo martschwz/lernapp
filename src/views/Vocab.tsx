@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { getState, moveUnits, newId, remove, upsert, useStore, type Card, type Profile, type Unit } from "../lib/store";
-import { cardKey, cardsOf, dueCount, langsOfProfile, type CardWithCtx } from "../lib/selectors";
+import { cardKey, cardsOf, dueCount, isDictLang, langsOfProfile, type CardWithCtx } from "../lib/selectors";
 import { BOX_COLORS, isDue, shuffle } from "../lib/srs";
 import { normalize } from "../lib/check";
 import { Quiz, Summary, type QuizItem, type QuizMode, type QuizResult } from "../components/Quiz";
@@ -11,6 +11,7 @@ export type Dir = "auto" | "de" | "fs" | "mix";
 
 /** Eine Vokabel als Abfrage-Karte (Richtung "auto" = wie bei der Sprache eingestellt). */
 export function vocabItem(c: CardWithCtx, pool: CardWithCtx[], dir: Dir = "auto"): QuizItem {
+  if (isDictLang(c.lang)) return dictItem(c);
   const d = dir === "mix" ? (Math.random() < 0.5 ? "de" : "fs") : dir === "auto" ? c.lang.default_dir : dir;
   const toFs = d === "de";
   const answer = toFs ? c.card.term : c.card.translation;
@@ -34,6 +35,18 @@ export function vocabItem(c: CardWithCtx, pool: CardWithCtx[], dir: Dir = "auto"
   };
 }
 
+/** Lernwort als Diktat: Wort (und Beispielsatz) wird vorgelesen, das Kind schreibt es genau auf. */
+export function dictItem(c: CardWithCtx): QuizItem {
+  const word = c.card.term.trim();
+  const sentence = c.card.info?.trim();
+  return {
+    key: cardKey(c.card), prompt: "Hör gut zu und schreib das Wort auf.", answer: word, info: sentence || undefined,
+    from: "Diktat", to: "Wort", tag: { short: c.lang.short, color: c.lang.color }, context: c.unit.name,
+    speakText: sentence ? `${word}. ${sentence}. ${word}.` : word, speakLang: c.lang.tts ?? "de-DE", speakOnShow: true,
+    chars: "äöüß", exact: true,
+  };
+}
+
 /* ---------------- Lernen ---------------- */
 export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile; initialLanguageId?: string; onHome: () => void }) {
   const s = useStore((x) => x);
@@ -51,6 +64,7 @@ export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile
   const units = s.data.units.filter((u) => u.profile_id === profile.id && u.language_id === lang.id).sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
   const all = cardsOf(s, profile.id, { languageId: lang.id });
 
+  const dict = isDictLang(lang);
   const toItem = (c: CardWithCtx, pool: CardWithCtx[]) => vocabItem(c, pool, dir);
 
   function start(pool?: CardWithCtx[]) {
@@ -69,7 +83,7 @@ export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile
     const keys = new Set(result.wrongItems.map((w) => w.key));
     start(all.filter((c) => keys.has(cardKey(c.card))));
   }} />;
-  if (items) return <Quiz items={items} mode={mode} profileId={profile.id} log={{ subject: lang.name, topic: sel === "due" ? "Fällige Vokabeln" : sel === "all" ? "Alle Vokabeln" : units.find((u) => u.id === sel)?.name ?? "Vokabeln" }} onDone={(r) => { setItems(null); setResult(r); }} onQuit={(r) => { setItems(null); if (r.right + r.wrong) setResult(r); }} />;
+  if (items) return <Quiz items={items} mode={dict ? "type" : mode} profileId={profile.id} log={{ subject: lang.name, topic: sel === "due" ? "Fällige Vokabeln" : sel === "all" ? "Alle Vokabeln" : units.find((u) => u.id === sel)?.name ?? "Vokabeln" }} onDone={(r) => { setItems(null); setResult(r); }} onQuit={(r) => { setItems(null); if (r.right + r.wrong) setResult(r); }} />;
 
   return (
     <section className="card grid narrow">
@@ -84,6 +98,9 @@ export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile
           {units.map((u) => <option key={u.id} value={u.id}>{u.name} ({all.filter((c) => c.unit.id === u.id).length})</option>)}
         </select>
       </label>
+      {dict ? (
+        <p className="small muted" style={{ margin: 0 }}><b>Diktat:</b> Jedes Wort wird vorgelesen, mit Beispielsatz, wenn einer eingetragen ist. Schreib es genau auf, auch Groß- und Kleinschreibung zählt. Mit dem Lautsprecher-Knopf hörst du es nochmal.</p>
+      ) : <>
       <div className="grid" style={{ gap: 6 }}><span className="small muted" style={{ fontWeight: 700 }}>Abfrageart</span>
         <Seg value={mode} options={[["type", "Eintippen"], ["mc", "Auswahl"], ["card", "Karteikarte"]]} onChange={setMode} />
       </div>
@@ -91,6 +108,7 @@ export function Learn({ profile, initialLanguageId, onHome }: { profile: Profile
         <Seg value={dir} options={[["auto", "Empfohlen"], ["de", `Deutsch → ${lang.name}`], ["fs", `${lang.name} → Deutsch`], ["mix", "Gemischt"]]} onChange={setDir} />
         <span className="small muted">Empfohlen für {lang.name}: {lang.default_dir === "fs" ? `${lang.name} → Deutsch` : `Deutsch → ${lang.name}`} (änderbar in den Einstellungen)</span>
       </div>
+      </>}
       <NumberField label="Karten pro Runde" value={size} min={3} max={100} onChange={setSize} style={{ maxWidth: 200 }} />
       <div><button className="btn primary big" onClick={() => start()}>Runde starten</button></div>
     </section>

@@ -60,3 +60,26 @@ describe("Alle Aufgabentypen", () => {
     }
   });
 });
+
+describe("Perfekt", () => {
+  it("bildet Perfektstamm und Formen", async () => {
+    const { PERF_VERBS, perfect } = await import("../latin");
+    const pv = (inf: string) => PERF_VERBS.find((v) => v.inf === inf)!.perf;
+    expect(pv("vocāre")).toBe("vocāvī");
+    expect(pv("vidēre")).toBe("vīdī");
+    expect(pv("audīre")).toBe("audīvī");
+    expect(pv("dare")).toBe("dedī");
+    expect(pv("esse")).toBe("fuī");
+    expect(pv("timēre")).toBe("timuī");
+    expect(perfect("vocāvī")).toEqual(["vocāvī", "vocāvistī", "vocāvit", "vocāvimus", "vocāvistis", "vocāvērunt"]);
+    expect(PERF_VERBS.some((v) => v.inf === "gaudēre")).toBe(false);
+  });
+  it("alle Typen erzeugen lösbare Aufgaben", () => {
+    for (const t of LAT_TYPES) for (let i = 0; i < 300; i++) {
+      const task = t.make(DEFAULT_LAT);
+      expect(task.accept.length).toBeGreaterThan(0);
+      expect(checkLat(task.accept[0], task)).toBe(true);
+      if (task.options) for (const a of task.accept) expect(task.options).toContain(a);
+    }
+  });
+});

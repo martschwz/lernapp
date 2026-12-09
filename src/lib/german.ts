@@ -29,6 +29,34 @@ const SENTENCES: string[][] = [
   S("Diese|Art", "Blumen|N|f|Pl|Nom", "duften|V", "herrlich|Adj"),
   S("Mit|Präp", "dem|Art", "Fahrrad|N|n|Sg|Dat", "fahre|V", "ich|Pron", "zur|-", "Schule|N|f|Sg|Dat"),
   S("Die|Art", "Lehrerin|N|f|Sg|Nom", "lobt|V", "die|Art", "fleißigen|Adj", "Schülerinnen|N|f|Pl|Akk"),
+  S("Am|-", "Morgen|N|m|Sg|Dat", "trinkt|V", "Papa|N|m|Sg|Nom", "einen|Art", "heißen|Adj", "Kaffee|N|m|Sg|Akk"),
+  S("Die|Art", "Schüler|N|m|Pl|Nom", "schreiben|V", "einen|Art", "schwierigen|Adj", "Test|N|m|Sg|Akk"),
+  S("Mein|Art", "Bruder|N|m|Sg|Nom", "leiht|V", "mir|Pron", "seinen|Art", "roten|Adj", "Rucksack|N|m|Sg|Akk"),
+  S("Ohne|Präp", "seine|Art", "Brille|N|f|Sg|Akk", "sieht|V", "Opa|N|m|Sg|Nom", "nichts|-"),
+  S("Die|Art", "Vögel|N|m|Pl|Nom", "fliegen|V", "im|-", "Winter|N|m|Sg|Dat", "in|Präp", "den|Art", "Süden|N|m|Sg|Akk"),
+  S("Wir|Pron", "besuchen|V", "am|-", "Wochenende|N|n|Sg|Dat", "unsere|Art", "Großeltern|N|-|Pl|Akk"),
+  S("Das|Art", "Mädchen|N|n|Sg|Nom", "füttert|V", "die|Art", "hungrigen|Adj", "Enten|N|f|Pl|Akk"),
+  S("Der|Art", "Bäcker|N|m|Sg|Nom", "verkauft|V", "frische|Adj", "Brötchen|N|n|Pl|Akk"),
+  S("Während|Präp", "des|Art", "Unterrichts|N|m|Sg|Gen", "flüstert|V", "Tim|N|m|Sg|Nom", "seinem|Art", "Freund|N|m|Sg|Dat", "etwas|-", "zu|-"),
+  S("Sie|Pron", "kauft|V", "ihrer|Art", "Mutter|N|f|Sg|Dat", "einen|Art", "bunten|Adj", "Blumenstrauß|N|m|Sg|Akk"),
+  S("Die|Art", "Ferien|N|-|Pl|Nom", "beginnen|V", "nach|Präp", "der|Art", "letzten|Adj", "Woche|N|f|Sg|Dat"),
+  S("Er|Pron", "versteckt|V", "den|Art", "Schlüssel|N|m|Sg|Akk", "unter|Präp", "der|Art", "Matte|N|f|Sg|Dat"),
+  S("Die|Art", "Farbe|N|f|Sg|Nom", "der|Art", "Wände|N|f|Pl|Gen", "gefällt|V", "mir|Pron", "nicht|-"),
+  S("Wir|Pron", "danken|V", "dem|Art", "freundlichen|Adj", "Busfahrer|N|m|Sg|Dat"),
+  S("Der|Art", "Hase|N|m|Sg|Nom", "hoppelt|V", "durch|Präp", "den|Art", "dunklen|Adj", "Wald|N|m|Sg|Akk"),
+  S("Jonas|N|m|Sg|Nom", "zeigt|V", "uns|Pron", "seine|Art", "neuen|Adj", "Turnschuhe|N|m|Pl|Akk"),
+  S("Bei|Präp", "schönem|Adj", "Wetter|N|n|Sg|Dat", "grillen|V", "wir|Pron", "im|-", "Garten|N|m|Sg|Dat"),
+  S("Kein|Art", "Kind|N|n|Sg|Nom", "mag|V", "diese|Art", "bittere|Adj", "Medizin|N|f|Sg|Akk"),
+  S("Die|Art", "Tür|N|f|Sg|Nom", "des|Art", "Klassenzimmers|N|n|Sg|Gen", "quietscht|V", "laut|Adj"),
+  S("Ich|Pron", "gratuliere|V", "dir|Pron", "zum|-", "Geburtstag|N|m|Sg|Dat"),
+  S("Die|Art", "Kinder|N|n|Pl|Nom", "springen|V", "fröhlich|Adj", "in|Präp", "den|Art", "kalten|Adj", "See|N|m|Sg|Akk"),
+  S("Sein|Art", "Onkel|N|m|Sg|Nom", "repariert|V", "ihm|Pron", "das|Art", "kaputte|Adj", "Fahrrad|N|n|Sg|Akk"),
+  S("Unser|Art", "Lehrer|N|m|Sg|Nom", "erklärt|V", "den|Art", "Kindern|N|n|Pl|Dat", "die|Art", "neue|Adj", "Aufgabe|N|f|Sg|Akk"),
+  S("Er|Pron", "trägt|V", "die|Art", "schwere|Adj", "Tasche|N|f|Sg|Akk", "seiner|Art", "Oma|N|f|Sg|Gen"),
+  S("Hinter|Präp", "dem|Art", "Haus|N|n|Sg|Dat", "steht|V", "ein|Art", "alter|Adj", "Baum|N|m|Sg|Nom"),
+  S("Nach|Präp", "dem|Art", "Spiel|N|n|Sg|Dat", "sind|V", "die|Art", "Spieler|N|m|Pl|Nom", "müde|Adj"),
+  S("Wir|Pron", "lesen|V", "in|Präp", "der|Art", "Bücherei|N|f|Sg|Dat", "spannende|Adj", "Comics|N|m|Pl|Akk"),
+  S("Mia|N|f|Sg|Nom", "schickt|V", "ihren|Art", "Großeltern|N|-|Pl|Dat", "eine|Art", "bunte|Adj", "Postkarte|N|f|Sg|Akk"),
 ];
 type Tok = { w: string; tag: string; g?: string; n?: string; k?: string };
 const parsed: Tok[][] = SENTENCES.map((s) => s.map((x) => { const [w, tag, g, n, k] = x.split("|"); return { w, tag, g, n, k }; }));
@@ -58,7 +86,7 @@ const weak = (inf: string, aux: "haben" | "sein" = "haben"): Verb => {
 };
 const V = (inf: string, pres: string, past: string, part: string, aux: "haben" | "sein"): Verb => ({ inf, pres: pres.split(" "), past: past.split(" "), part, aux });
 export const DE_VERBS: Verb[] = [
-  weak("spielen"), weak("lachen"), weak("malen"), weak("kaufen"), weak("machen"), weak("lernen"), weak("wohnen"), weak("fragen"), weak("holen"), weak("hören"),
+  weak("spielen"), weak("lachen"), weak("malen"), weak("kaufen"), weak("machen"), weak("lernen"), weak("wohnen"), weak("fragen"), weak("holen"), weak("hören"), weak("kochen"), weak("sagen"), weak("bauen"), weak("suchen"), weak("zeigen"),
   V("gehen", "gehe gehst geht gehen geht gehen", "ging gingst ging gingen gingt gingen", "gegangen", "sein"),
   V("laufen", "laufe läufst läuft laufen lauft laufen", "lief liefst lief liefen lieft liefen", "gelaufen", "sein"),
   V("fahren", "fahre fährst fährt fahren fahrt fahren", "fuhr fuhrst fuhr fuhren fuhrt fuhren", "gefahren", "sein"),
@@ -73,6 +101,13 @@ export const DE_VERBS: Verb[] = [
   V("schwimmen", "schwimme schwimmst schwimmt schwimmen schwimmt schwimmen", "schwamm schwammst schwamm schwammen schwammt schwammen", "geschwommen", "sein"),
   V("bleiben", "bleibe bleibst bleibt bleiben bleibt bleiben", "blieb bliebst blieb blieben bliebt blieben", "geblieben", "sein"),
   V("springen", "springe springst springt springen springt springen", "sprang sprangst sprang sprangen sprangt sprangen", "gesprungen", "sein"),
+  V("trinken", "trinke trinkst trinkt trinken trinkt trinken", "trank trankst trank tranken trankt tranken", "getrunken", "haben"),
+  V("geben", "gebe gibst gibt geben gebt geben", "gab gabst gab gaben gabt gaben", "gegeben", "haben"),
+  V("helfen", "helfe hilfst hilft helfen helft helfen", "half halfst half halfen halft halfen", "geholfen", "haben"),
+  V("fliegen", "fliege fliegst fliegt fliegen fliegt fliegen", "flog flogst flog flogen flogt flogen", "geflogen", "sein"),
+  V("schlafen", "schlafe schläfst schläft schlafen schlaft schlafen", "schlief schliefst schlief schliefen schlieft schliefen", "geschlafen", "haben"),
+  V("rufen", "rufe rufst ruft rufen ruft rufen", "rief riefst rief riefen rieft riefen", "gerufen", "haben"),
+  V("werfen", "werfe wirfst wirft werfen werft werfen", "warf warfst warf warfen warft warfen", "geworfen", "haben"),
   V("sein", "bin bist ist sind seid sind", "war warst war waren wart waren", "gewesen", "sein"),
   V("haben", "habe hast hat haben habt haben", "hatte hattest hatte hatten hattet hatten", "gehabt", "haben"),
 ];
@@ -108,6 +143,14 @@ const GRUPPEN: [string, string][] = [
   ["Wir fahren **mit dem Bus** in die Stadt.", "Präpositionalgruppe"], ["Sie wartet **wegen des Regens** im Haus.", "Präpositionalgruppe"],
   ["Er möchte **einen Brief schreiben**.", "Verbgruppe"], ["Wir wollen **morgen ins Kino gehen**.", "Verbgruppe"],
   ["Lena kann **sehr schnell laufen**.", "Verbgruppe"], ["Ich will **das Fenster öffnen**.", "Verbgruppe"],
+  ["Wir essen **ein leckeres Eis**.", "Nominalgruppe"], ["**Mein bester Freund** heißt Ben.", "Nominalgruppe"],
+  ["Ich suche **die Mütze mit dem Bommel**.", "Nominalgruppe"], ["**Viele bunte Luftballons** fliegen in die Luft.", "Nominalgruppe"],
+  ["Die Aufgabe ist **zu schwierig**.", "Adjektivgruppe"], ["Mia ist **sehr gut in Mathe**.", "Adjektivgruppe"],
+  ["Der Hund ist **unglaublich schnell**.", "Adjektivgruppe"], ["Opa ist **froh über den Besuch**.", "Adjektivgruppe"],
+  ["**Hinter dem alten Haus** liegt ein Garten.", "Präpositionalgruppe"], ["Ich gehe **zu meiner Oma**.", "Präpositionalgruppe"],
+  ["**Seit drei Tagen** regnet es.", "Präpositionalgruppe"], ["Das Bild hängt **über dem Sofa**.", "Präpositionalgruppe"],
+  ["Wir müssen **die Hausaufgaben machen**.", "Verbgruppe"], ["Tom darf **heute länger aufbleiben**.", "Verbgruppe"],
+  ["Sie will **ein Pferd reiten**.", "Verbgruppe"], ["Ihr sollt **leise sein**.", "Verbgruppe"],
 ];
 const PRAEP: [string, string][] = [
   ["Das Buch liegt **auf** dem Tisch.", "lokal (Ort)"], ["**Nach** dem Essen putzen wir die Zähne.", "temporal (Zeit)"],
@@ -117,6 +160,12 @@ const PRAEP: [string, string][] = [
   ["Der Ball rollt **unter** das Auto.", "lokal (Ort)"], ["**Seit** Montag ist er krank.", "temporal (Zeit)"],
   ["**Dank** deiner Hilfe hat es geklappt.", "kausal (Grund)"], ["Er schreibt **mit** einem Füller.", "modal (Art und Weise)"],
   ["**Während** der Pause essen wir.", "temporal (Zeit)"], ["Der Hund schläft **neben** dem Ofen.", "lokal (Ort)"],
+  ["Die Katze sitzt **auf** dem Dach.", "lokal (Ort)"], ["Wir fahren **in** die Berge.", "lokal (Ort)"],
+  ["Das Bild hängt **über** dem Bett.", "lokal (Ort)"], ["**Bis** Freitag musst du fertig sein.", "temporal (Zeit)"],
+  ["**In** den Ferien fahren wir weg.", "temporal (Zeit)"], ["**Um** acht Uhr beginnt die Schule.", "temporal (Zeit)"],
+  ["**Vor** Freude sprang sie hoch.", "kausal (Grund)"], ["**Wegen** der Hitze ist das Freibad voll.", "kausal (Grund)"],
+  ["**Aufgrund** des Staus kamen wir zu spät.", "kausal (Grund)"], ["Er spricht **mit** leiser Stimme.", "modal (Art und Weise)"],
+  ["Sie malt **mit** Wasserfarben.", "modal (Art und Weise)"], ["Er geht **ohne** Jacke nach draußen.", "modal (Art und Weise)"],
 ];
 const DEMO: [string, string][] = [
   ["**Dieses** Buch gefällt mir.", "Demonstrativartikel"], ["**Diese** Jacke ist neu.", "Demonstrativartikel"],
@@ -126,6 +175,12 @@ const DEMO: [string, string][] = [
   ["Ich mag das Buch, **das** du mir geschenkt hast.", "Relativpronomen"], ["Die Frau, **die** dort steht, ist meine Lehrerin.", "Relativpronomen"],
   ["Das ist der Ball, mit **dem** wir spielen.", "Relativpronomen"], ["**Der** Hund bellt laut.", "bestimmter Artikel"],
   ["Siehst du **die** Katze?", "bestimmter Artikel"],
+  ["**Dieser** Film ist spannend.", "Demonstrativartikel"], ["Ich nehme **diesen** Pulli.", "Demonstrativartikel"],
+  ["**Jenes** Haus gehört meinem Onkel.", "Demonstrativartikel"], ["Welcher Stift ist deiner? – **Dieser**.", "Demonstrativpronomen"],
+  ["**Das** ist mein Lieblingslied.", "Demonstrativpronomen"], ["Hast du Tom gesehen? – Nein, **den** habe ich nicht gesehen.", "Demonstrativpronomen"],
+  ["Das ist die Stadt, in **der** ich wohne.", "Relativpronomen"], ["Der Kuchen, **den** Oma gebacken hat, schmeckt super.", "Relativpronomen"],
+  ["Kinder, **die** viel lesen, schreiben besser.", "Relativpronomen"], ["Ich hole **das** Buch aus dem Regal.", "bestimmter Artikel"],
+  ["**Die** Sonne scheint.", "bestimmter Artikel"],
 ];
 const JUNKT: [string, string][] = [
   ["Ich lese ein Buch **und** mein Bruder spielt.", "Konjunktion"], ["Wir gehen ins Kino **oder** wir bleiben zu Hause.", "Konjunktion"],
@@ -136,15 +191,23 @@ const JUNKT: [string, string][] = [
   ["Sie fragt, **ob** wir mitkommen.", "Subjunktion"], ["Tom ist größer **als** sein Bruder.", "Adjunktion"],
   ["Lena rennt so schnell **wie** ein Reh.", "Adjunktion"], ["Er kämpft **wie** ein Löwe.", "Adjunktion"],
   ["Mia ist älter **als** ich.", "Adjunktion"],
+  ["Ich mag Äpfel **und** Birnen.", "Konjunktion"], ["Er wollte kommen, **doch** er war krank.", "Konjunktion"],
+  ["Möchtest du Tee **oder** Kakao?", "Konjunktion"], ["**Weil** es kalt ist, ziehe ich eine Jacke an.", "Subjunktion"],
+  ["Ich warte, **bis** du kommst.", "Subjunktion"], ["**Nachdem** wir gegessen hatten, spielten wir.", "Subjunktion"],
+  ["Er rennt, **damit** er den Bus erreicht.", "Subjunktion"], ["Sie singt **wie** ein Vogel.", "Adjunktion"],
+  ["Er ist schneller **als** der Wind.", "Adjunktion"], ["**Als** Kapitän trägt er die Binde.", "Adjunktion"],
 ];
 const FILL: [string, string][] = [
   ["Ich gehe nicht raus, ___ es regnet.", "weil"], ["Wir essen Pizza ___ trinken Saft.", "und"], ["Mia ist kleiner ___ Lena.", "als"],
   ["Tom ist so alt ___ Paul.", "wie"], ["Ich hoffe, ___ du kommst.", "dass"], ["Sie mag kein Eis, ___ lieber Kuchen.", "sondern"],
   ["___ ich nach Hause komme, mache ich Hausaufgaben.", "Wenn"], ["Er geht zur Schule, ___ er Fieber hat.", "obwohl"],
   ["Weißt du, ___ morgen Sport ist?", "ob"], ["Ich bin müde, ___ ich gehe noch nicht ins Bett.", "aber"],
+  ["Möchtest du Saft ___ Wasser?", "oder"], ["Er bleibt im Bett, ___ er ist krank.", "denn"],
+  ["Ich weiß nicht, ___ er heute kommt.", "ob"], ["Wir gehen schwimmen, ___ es kalt ist.", "obwohl"],
+  ["Der Elefant ist schwerer ___ die Maus.", "als"], ["Lisa ist genauso groß ___ ihre Mutter.", "wie"],
 ];
 const JUNKTOREN = ["und", "oder", "aber", "denn", "sondern", "weil", "dass", "wenn", "obwohl", "als", "wie", "ob"];
-const VERGL_THINGS: [string, string][] = [["Mein Fahrrad", "dein Fahrrad"], ["Unser Hund", "eure Katze"], ["Der Film", "das Buch"], ["Tom", "sein Bruder"], ["Die Wiese", "der Garten"], ["Heute", "gestern"]];
+const VERGL_THINGS: [string, string][] = [["Mein Fahrrad", "dein Fahrrad"], ["Unser Hund", "eure Katze"], ["Der Film", "das Buch"], ["Tom", "sein Bruder"], ["Die Wiese", "der Garten"], ["Heute", "gestern"], ["Der Elefant", "die Giraffe"], ["Mein Zimmer", "dein Zimmer"], ["Die Pizza", "der Salat"], ["Lena", "ihre Freundin"]];
 
 /* ---------- Aufgabentypen ---------- */
 export type DeTask = { type: string; prompt: string; question: string; accept: string[]; solution: string; options?: string[]; note?: string };

@@ -50,6 +50,36 @@ export function imperative(v: VerbEntry): [string, string] {
   return [st, `${st}te`];
 }
 
+/* ---------- Perfekt ---------- */
+// Perfektstamm (1. Person Singular) der Verben aus der Liste; fehlt = regelmäßig (-āvī / -īvī).
+const PERF: Record<string, string> = {
+  stāre: "stetī", dare: "dedī",
+  vidēre: "vīdī", dēbēre: "dēbuī", rīdēre: "rīsī", sedēre: "sēdī", tenēre: "tenuī", valēre: "valuī", respondēre: "respondī",
+  prohibēre: "prohibuī", placēre: "placuī", pārēre: "pāruī", timēre: "timuī", movēre: "mōvī", terrēre: "terruī", tacēre: "tacuī",
+  venīre: "vēnī", reperīre: "repperī", aperīre: "aperuī", sentīre: "sēnsī",
+};
+const PERF_IRREG: Record<string, { de: string; perf: string }> = {
+  esse: { de: "sein", perf: "fuī" }, adesse: { de: "da sein", perf: "adfuī" }, deesse: { de: "fehlen", perf: "dēfuī" },
+  velle: { de: "wollen", perf: "voluī" }, nōlle: { de: "nicht wollen", perf: "nōluī" },
+};
+export const PERF_ENDINGS = ["ī", "istī", "it", "imus", "istis", "ērunt"];
+/** Verben mit Perfekt (gaudēre hat kein normales Perfekt und fehlt deshalb). */
+export const PERF_VERBS: { inf: string; de: string; perf: string; pres?: string[] }[] = [
+  ...LAT_VERBS.filter((v) => v.inf !== "gaudēre").map((v) => ({ inf: v.inf, de: v.de, perf: perfectStem(v.inf), pres: present(v) })),
+  ...Object.entries(PERF_IRREG).map(([inf, d]) => ({ inf, de: d.de, perf: d.perf, pres: IRREG[inf].forms })),
+];
+function perfectStem(inf: string): string {
+  if (PERF[inf]) return PERF[inf];
+  if (inf.endsWith("āre")) return inf.slice(0, -3) + "āvī";
+  if (inf.endsWith("īre")) return inf.slice(0, -3) + "īvī";
+  return inf.slice(0, -3) + "uī";
+}
+/** Perfektformen (ich … sie), z. B. vocāvī, vocāvistī … */
+export function perfect(perf1: string): string[] {
+  const st = perf1.slice(0, -1);
+  return PERF_ENDINGS.map((e) => st + e);
+}
+
 /* ---------- Nomen (a- und o-Deklination) ---------- */
 type Noun = { nom: string; de: string; decl: "a" | "o"; sgOnly?: boolean };
 const N = (nom: string, de: string, decl: "a" | "o", sgOnly = false): Noun => ({ nom, de, decl, sgOnly });
@@ -122,6 +152,30 @@ export const LAT_TYPES: LatType[] = [
       if (useEsse) { const f = pl ? "este" : "es"; return { type: "imp", prompt: "esse (sein)", question: `Befehl an ${pl ? "mehrere (Plural)" : "eine Person (Singular)"}`, accept: [f], solution: `${f}!` }; }
       const v = pick(LAT_VERBS), f = imperative(v)[pl ? 1 : 0];
       return { type: "imp", prompt: `${v.inf} (${v.de})`, question: `Befehl an ${pl ? "mehrere (Plural)" : "eine Person (Singular)"}`, accept: [f], solution: `${f}!` };
+    } },
+  { id: "perf_stamm", name: "Perfekt: Stammform", tip: "Perfekt = ich habe … / ich …te. a-Konjugation meist mit v (vocāre → vocāvī), e-Konjugation oft mit u (monēre → monuī). Viele Verben sind unregelmäßig: vidēre → vīdī, venīre → vēnī, dare → dedī, esse → fuī. Lerne sie mit den Stammformen aus der Vokabelliste.",
+    make: () => {
+      const v = pick(PERF_VERBS);
+      return { type: "perf_stamm", prompt: `${v.inf} (${v.de})`, question: "Wie heißt das Perfekt in der 1. Person Singular (ich …)?", accept: [v.perf], solution: v.perf };
+    } },
+  { id: "perf", name: "Perfekt bilden", tip: "Perfektstamm + Endung: -ī, -istī, -it, -imus, -istis, -ērunt. Beispiel: vocāv-ī, vocāv-istī, vocāv-it, vocāv-imus, vocāv-istis, vocāv-ērunt.",
+    make: (o) => {
+      const v = pick(PERF_VERBS), k = personIdx(o), f = perfect(v.perf)[k];
+      return { type: "perf", prompt: `${v.inf} (${v.de}) · Perfekt: ${v.perf}`, question: `Bilde: ${PERSONS[k]} Perfekt`, accept: [f], solution: f, note: `${f} = ${PERS_DE[k]} …` };
+    } },
+  { id: "perf_best", name: "Präsens oder Perfekt?", tip: "Perfekt erkennst du an den eigenen Endungen (-ī, -istī, -it, -imus, -istis, -ērunt) und am veränderten Stamm (oft v oder u: vocāv-, monu-).",
+    make: (o) => {
+      const v = pick(PERF_VERBS), k = personIdx(o), perf = Math.random() < 0.5;
+      const f = perf ? perfect(v.perf)[k] : v.pres![k];
+      if (Math.random() < 0.5) {
+        const accept = [...(normLat(perfect(v.perf)[k]) === normLat(f) ? ["Perfekt"] : []), ...(normLat(v.pres![k]) === normLat(f) ? ["Präsens"] : [])];
+        return { type: "perf_best", prompt: f, question: `Präsens oder Perfekt? (von ${v.inf})`, accept, solution: accept.join(" oder "), options: ["Präsens", "Perfekt"] };
+      }
+      const label = (t: string, i: number) => `${PERSONS[i]} ${t}`;
+      const opts = (o.persons === "third" ? [2, 5] : [0, 1, 2, 3, 4, 5]).flatMap((i) => [label("Präsens", i), label("Perfekt", i)]);
+      const accept = opts.filter((x) => { const [i, t] = [PERSONS.findIndex((p) => x.startsWith(p)), x.endsWith("Perfekt") ? "Perfekt" : "Präsens"];
+        return normLat(t === "Perfekt" ? perfect(v.perf)[i] : v.pres![i]) === normLat(f); });
+      return { type: "perf_best", prompt: f, question: `Bestimme die Form. (von ${v.inf})`, accept, solution: accept.join(" oder "), options: opts };
     } },
   { id: "dekl", name: "Nomen deklinieren", tip: "a-Deklination: -a, -ae, -ae, -am, -ā · Plural -ae, -ārum, -īs, -ās, -īs. o-Deklination: -us, -ī, -ō, -um, -ō · Plural -ī, -ōrum, -īs, -ōs, -īs.",
     make: (o) => {

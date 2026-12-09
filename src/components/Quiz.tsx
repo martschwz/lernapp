@@ -23,6 +23,7 @@ export type QuizItem = {
   chars?: string;
   lenient?: boolean;
   options?: string[]; // Auswahl-Modus
+  exact?: boolean; // genaue Schreibweise inkl. Groß-/Kleinschreibung (Diktat)
 };
 export type QuizMode = "type" | "mc" | "card" | "numpad";
 export type QuizResult = { right: number; wrong: number; wrongItems: QuizItem[] };
@@ -82,6 +83,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
   function submit(g: string) {
     if (result) return;
     if (mode === "numpad") grade(g, g.trim() === item.answer ? "right" : "wrong");
+    else if (item.exact) grade(g, exactNorm(g) === exactNorm(item.answer) ? "right" : "wrong");
     else grade(g, checkAnswer(g, item.answer, item.lenient));
   }
   function next(sc = score) {
@@ -125,7 +127,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
       <div className="progress"><i style={{ width: `${(i / items.length) * 100}%` }} /></div>
       <div className="flash">
         {item.key && <span className="boxchip" style={{ ["--b" as string]: BOX_COLORS[box] }}>{boxLabel(box)}</span>}
-        <span className="from">{item.tag && <Tag {...item.tag} />}{item.to ? `${item.from} → ${item.to}` : item.from}</span>
+        <span className="from">{item.tag && <Tag {...item.tag} />}{item.to && !item.exact ? `${item.from} → ${item.to}` : item.from}</span>
         <div className="q">{item.prompt}</div>
         {item.showInfoInQuestion && item.info && <div className="muted" style={{ fontWeight: 700 }}>{item.info}</div>}
         {(item.speakOnShow || item.speakInQuestion) && speakBtn}
@@ -181,11 +183,12 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
           <div className={`feedback ${result}`} role="status">
             <b>{result === "right" ? "Richtig!" : result === "typo" ? "Fast! Achte auf die Schreibweise." : result === "accent" ? "Fast! Achte auf die Sonderzeichen." : given ? "Leider falsch." : "Kein Problem, jetzt weißt du es."}</b>
             {mode !== "mc" && result !== "right" && given && <span className="small">Deine Antwort: {given}</span>}
+            {item.exact && result === "wrong" && given && exactNorm(given).toLowerCase() === exactNorm(item.answer).toLowerCase() && <span className="small"><b>Achte auf Groß- und Kleinschreibung.</b></span>}
             <span className="row"><span className="sol">{mode === "numpad" ? `${item.prompt} = ${item.answer}` : item.answer}</span>{!item.speakInQuestion && speakBtn}</span>
             {item.info && !item.showInfoInQuestion && <span className="small muted">{item.info}</span>}
           </div>
           <div className="row">
-            {result === "wrong" && given && mode === "type" && <button className="btn ghost sm" onClick={override}>Ich hatte recht</button>}
+            {result === "wrong" && given && mode === "type" && !item.exact && <button className="btn ghost sm" onClick={override}>Ich hatte recht</button>}
             <span className="spacer" />
             <button ref={nextRef} className="btn primary big" onClick={() => next()}>Weiter</button>
           </div>
@@ -194,6 +197,8 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
     </div>
   );
 }
+
+const exactNorm = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "");
 
 export function Numpad({ value, onChange, onSubmit }: { value: string; onChange: (v: string) => void; onSubmit: () => void }) {
   useEffect(() => {

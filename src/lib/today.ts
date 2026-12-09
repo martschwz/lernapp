@@ -2,7 +2,7 @@
 // Wiederholungsmix: aktuelles Mathe-Thema (im Kapitel-Tracker "wird geübt") plus ältere Themen.
 import type { State } from "./store";
 import type { Profile, TodaySettings } from "./types";
-import { cardsOf, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showGerman, showVerbs } from "./selectors";
+import { cardsOf, isDictLang, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showGerman, showVerbs } from "./selectors";
 import { DE_TYPES, deTypeKey } from "./german";
 import { EN_TYPES, enTypeKey } from "./english";
 import { LAT_TYPES, latTypeKey } from "./latin";
@@ -42,7 +42,7 @@ export function planToday(s: State, profile: Profile): Plan {
       const due = cardsOf(s, profile.id, { languageId: l.id }).filter((c) => isDue(c.p) && !ex.examUnits.has(c.unit.id) && todayUnit(profile, c.unit.id)).length;
       if (!due || !amounts.vocab) continue;
       const count = Math.min(due, amounts.vocab);
-      stations.push({ id: `vocab:${l.id}`, kind: "vocab", languageId: l.id, title: `${l.name}: Vokabeln`, count,
+      stations.push({ id: `vocab:${l.id}`, kind: "vocab", languageId: l.id, title: isDictLang(l) ? `${l.name}: Diktat` : `${l.name}: Vokabeln`, count,
         detail: due > count ? `${count} von ${due} fälligen` : `${count} fällige`, minutes: Math.ceil(count * 0.3) });
     }
   }
