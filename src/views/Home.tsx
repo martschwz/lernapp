@@ -43,7 +43,8 @@ function useHomeData(profile: Profile) {
 function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
   const { s, plan, done, doneN, open, st, reward, week } = useHomeData(profile);
   const pm = progressMap(s, profile.id);
-  const exam = s.missingTables.includes("exams") ? undefined : upcomingExams(s, profile.id).find((e) => daysUntil(e.date) <= 30);
+  // alle Arbeiten der nächsten 30 Tage (höchstens drei), die nächste zuerst
+  const exams = s.missingTables.includes("exams") ? [] : upcomingExams(s, profile.id).filter((e) => daysUntil(e.date) <= 30).slice(0, 3);
   const minutes = open.reduce((n, x) => n + x.minutes, 0);
   const langs = profile.subjects.includes("lang") ? langsOfProfile(s, profile.id) : [];
   const grammarDue = [
@@ -98,10 +99,10 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
         </button>
       </section>
 
-      {exam && (() => {
+      {exams.map((exam) => {
         const r = readiness(s, profile.id, exam);
         return (
-          <button className="infocard" onClick={() => go("today", { examId: exam.id })}>
+          <button key={exam.id} className="infocard" onClick={() => go("today", { examId: exam.id })}>
             <span className="iconbox warm"><Icon name="calendar" /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <b>{exam.title}</b>
@@ -111,7 +112,7 @@ function TeenHome({ profile, go }: { profile: Profile; go: Go }) {
             {r !== null && <b style={{ color: "var(--good)" }}>{Math.round(r * 100)} %</b>}
           </button>
         );
-      })()}
+      })}
 
       {tiles.length > 0 && (
         <div className="tiles">
