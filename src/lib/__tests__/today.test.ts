@@ -128,3 +128,16 @@ describe("Lektionen auswählen", () => {
     expect(planToday(state(), p3).stations.some((x) => x.kind === "vocab")).toBe(true);
   });
 });
+
+describe("Auswertung Klassenarbeit", () => {
+  it("sortiert Haken nach vorne", async () => {
+    const { examBreakdown } = await import("../exams");
+    const ex = { id: "x", profile_id: "p", subject: "Deutsch", title: "KA", date: "2099-01-01", unit_ids: [], topic_ids: [], lat_types: ["de:wortart", "de:junktion", "de:nomen"], grade: "", note: "" };
+    const progress = [
+      { profile_id: "p", item_key: "deu:wortart", box: 3, due: "2099-01-01", right_count: 18, wrong_count: 2 },
+      { profile_id: "p", item_key: "deu:junktion", box: 1, due: "2000-01-01", right_count: 3, wrong_count: 7 },
+    ];
+    const b = examBreakdown(state({ exams: [ex], progress } as never), "p", ex);
+    expect(b.parts.map((x) => [x.level, x.right])).toEqual([[1, 3], [0, 0], [3, 18]]);
+  });
+});

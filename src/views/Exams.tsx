@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { newId, remove, upsert, useStore, type Exam, type Profile } from "../lib/store";
 import { langsOfProfile } from "../lib/selectors";
-import { daysUntil, readiness } from "../lib/exams";
+import { daysUntil, readiness, examBreakdown, LEVEL_NAMES, gradeEstimate } from "../lib/exams";
 import { LAT_TYPES } from "../lib/latin";
 import { EN_TYPES } from "../lib/english";
 import { DE_TYPES } from "../lib/german";
@@ -64,6 +64,7 @@ function ExamCard({ exam: e, profile, onEdit, onPractice }: { exam: Exam; profil
         </div>
       )}
       {d >= 0 && onPractice && <button className="btn primary" onClick={onPractice}>Jetzt üben</button>}
+      <ExamBreakdown exam={e} profileId={profile.id} />
       {d < 0 && (
         <div className="row">
           <label className="small" htmlFor={`g-${e.id}`} style={{ fontWeight: 700 }}>Note:</label>
@@ -169,5 +170,55 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
         <button className="btn primary">Speichern</button>
       </div>
     </form>
+  );
+}
+
+const LEVEL_COLORS = ["var(--line)", "var(--bad)", "var(--warn)", "var(--good)"];
+const markedQ = (q: string) => q.split(/\*\*(.+?)\*\*/).map((x, i) => (i % 2 ? <mark key={i} className="hl">{x}</mark> : x));
+
+/** „Wo hakt es?“: Themen der Arbeit nach Stand sortiert, schwierige Wörter, letzte Probetests. */
+export function ExamBreakdown({ exam, profileId, open: initial = false }: { exam: Exam; profileId: string; open?: boolean }) {
+  const s = useStore((x) => x);
+  const [open, setOpen] = useState(initial);
+  const [showErr, setShowErr] = useState(false);
+  const b = examBreakdown(s, profileId, exam);
+  if (!b.parts.length && !b.tests.length) return null;
+  const lastProbe = b.tests.find((t) => t.probe);
+  const errors = lastProbe ? lastProbe.items.filter((x) => !x.ok) : [];
+  return (
+    <div className="grid" style={{ gap: 6 }}>
+      <button className="btn sm ghost" style={{ justifySelf: "start" }} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Auswertung ausblenden" : "Wo hakt es? Auswertung ansehen"}</button>
+      {open && <>
+        {b.parts.map((x) => (
+          <div key={x.label} className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}>
+            <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 99, background: LEVEL_COLORS[x.level], flex: "none", marginTop: 4 }} />
+            <span className="small" style={{ flex: 1, minWidth: 0 }}>{x.label}</span>
+            <span className="small muted" style={{ whiteSpace: "nowrap", textAlign: "right" }}>
+              <b style={{ color: x.level === 1 ? "var(--bad)" : x.level === 3 ? "var(--good)" : undefined }}>{LEVEL_NAMES[x.level]}</b>
+              {x.right + x.wrong > 0 && <span style={{ display: "block" }}>{x.right} von {x.right + x.wrong} richtig ({Math.round((x.right / (x.right + x.wrong)) * 100)} %)</span>}
+            </span>
+          </div>
+        ))}
+        {b.hardWords.length > 0 && <div className="small"><b>Schwierige Wörter:</b> {b.hardWords.map((w) => `${w.term} (${w.translation})`).join(", ")}</div>}
+        {b.tests.length > 0 && (
+          <div className="small grid" style={{ gap: 2 }}>
+            <b>Letzte Runden zu dieser Arbeit:</b>
+            {b.tests.map((t) => (
+              <span key={t.at}>{new Date(t.at).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })} · {t.probe ? "Probetest" : "Übung"}: {t.right} von {t.total} richtig{t.probe ? ` · etwa Note ${gradeEstimate(t.right / t.total)}` : ""}</span>
+            ))}
+          </div>
+        )}
+        {errors.length > 0 && <>
+          <button className="btn sm ghost" style={{ justifySelf: "start" }} onClick={() => setShowErr(!showErr)}>{showErr ? "Fehler ausblenden" : `Fehler im letzten Probetest ansehen (${errors.length})`}</button>
+          {showErr && <div className="grid" style={{ gap: 6 }}>{errors.map((x, i) => (
+            <div key={i} className="small" style={{ padding: 8, borderRadius: 10, background: "var(--surface-2)" }}>
+              <div>{markedQ(x.q)}</div>
+              <div><span style={{ color: "var(--bad)" }}>{x.g || "(keine Antwort)"}</span> → richtig: <b>{x.a}</b></div>
+            </div>
+          ))}</div>}
+        </>}
+        <span className="small muted">Grün = sitzt, gelb = wackelt, rot = hakt noch, grau = noch nicht geübt. „Jetzt üben“ nimmt die schwachen Themen öfter dran.</span>
+      </>}
+    </div>
   );
 }

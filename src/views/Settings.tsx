@@ -14,7 +14,7 @@ import { latTypeById } from "../lib/latin";
 import { enTypeById } from "../lib/english";
 import { deTypeById } from "../lib/german";
 import { daysUntil, readiness } from "../lib/exams";
-import { countdown, fmtDate } from "./Exams";
+import { countdown, ExamBreakdown, fmtDate } from "./Exams";
 import { mediaSettings, mediaStatus, withRedeemed } from "../lib/media";
 import { NumberField } from "../components/ui";
 
@@ -226,11 +226,13 @@ function ChildReport({ profile: p, days: n }: { profile: Profile; days: number }
               const end = new Date(e.date + "T00:00:00"), start = new Date(end); start.setDate(start.getDate() - 14);
               const sec = log.filter((x) => x.subject === e.subject && new Date(x.started_at) >= start && new Date(x.started_at) < end).reduce((a, x) => a + x.seconds, 0);
               return (
-                <div key={e.id} className="loghead" style={{ cursor: "default" }}>
+                <div key={e.id} className="grid" style={{ gap: 4 }}><div className="loghead" style={{ cursor: "default" }}>
                   <span className="small" style={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</span>
                   <span className="small" style={{ flex: 1, minWidth: 0 }}><b>{e.subject}</b> · {e.title}</span>
                   <span className="small" style={{ whiteSpace: "nowrap" }}>{d >= 0 ? `${countdown(e.date)}${r !== null ? ` · ${Math.round(r * 100)} % sicher` : ""}` : `${fmtMin(sec)} gelernt`}</span>
                   <span className="small" style={{ whiteSpace: "nowrap", fontWeight: 800 }}>{d < 0 ? (e.grade ? `Note ${e.grade}` : "Note fehlt") : ""}</span>
+                </div>
+                {d >= -7 && <div style={{ paddingLeft: 8 }}><ExamBreakdown exam={e} profileId={p.id} /></div>}
                 </div>
               );
             })}
