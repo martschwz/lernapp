@@ -24,6 +24,7 @@ export type QuizItem = {
   lenient?: boolean;
   options?: string[]; // Auswahl-Modus
   exact?: boolean; // genaue Schreibweise inkl. Groß-/Kleinschreibung (Diktat)
+  figure?: React.ReactNode; // Abbildung zur Frage (z. B. Biologie: Nummer beschriften)
 };
 export type QuizMode = "type" | "mc" | "card" | "numpad";
 export type QuizResult = { right: number; wrong: number; wrongItems: QuizItem[] };
@@ -128,6 +129,7 @@ export function Quiz({ items, mode, profileId, onDone, onQuit, log }: {
       <div className="flash">
         {item.key && <span className="boxchip" style={{ ["--b" as string]: BOX_COLORS[box] }}>{boxLabel(box)}</span>}
         <span className="from">{item.tag && <Tag {...item.tag} />}{item.to && !item.exact ? `${item.from} → ${item.to}` : item.from}</span>
+        {item.figure}
         <div className="q">{item.prompt}</div>
         {item.showInfoInQuestion && item.info && <div className="muted" style={{ fontWeight: 700 }}>{item.info}</div>}
         {(item.speakOnShow || item.speakInQuestion) && speakBtn}

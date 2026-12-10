@@ -7,7 +7,8 @@ import { daysUntil, readiness, examBreakdown, LEVEL_NAMES, gradeEstimate } from 
 import { LAT_TYPES } from "../lib/latin";
 import { EN_TYPES } from "../lib/english";
 import { DE_TYPES } from "../lib/german";
-import { showGerman } from "../lib/selectors";
+import { showGerman, showKnowledge } from "../lib/selectors";
+import { WIS_SUBJECTS, WIS_TOPICS } from "../lib/knowledge";
 import { ensureParent } from "../lib/pin";
 import { Confirm, toast } from "../components/ui";
 
@@ -81,7 +82,8 @@ function ExamCard({ exam: e, profile, onEdit, onPractice }: { exam: Exam; profil
 function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; onDone: () => void }) {
   const s = useStore((x) => x);
   const langs = langsOfProfile(s, profile.id);
-  const subjects = [...(showGerman(profile) && !langs.some((l) => l.name === "Deutsch") ? ["Deutsch"] : []), ...langs.map((l) => l.name), ...(profile.subjects.includes("math") ? ["Mathe"] : []), "Sonstiges"];
+  const subjects = [...(showGerman(profile) && !langs.some((l) => l.name === "Deutsch") ? ["Deutsch"] : []), ...langs.map((l) => l.name), ...(profile.subjects.includes("math") ? ["Mathe"] : []),
+    ...(showKnowledge(profile) ? WIS_SUBJECTS : []), "Sonstiges"];
   const [subject, setSubject] = useState(exam?.subject ?? subjects[0] ?? "Mathe");
   const [title, setTitle] = useState(exam?.title ?? "");
   const [date, setDate] = useState(exam?.date ?? "");
@@ -103,8 +105,9 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
     upsert("exams", [{
       ...(exam ?? { id: newId(), grade: "" }), profile_id: profile.id, subject, title: title.trim(), date, note: note.trim(),
       unit_ids: lang ? units : [], topic_ids: subject === "Mathe" ? topics : [],
-      lat_types: isLatin ? lat.filter((x) => !/^(en|de|fr):/.test(x)) : isEnglish ? lat.filter((x) => x.startsWith("en:"))
-        : subject === "Deutsch" ? lat.filter((x) => x.startsWith("de:")) : subject === "Mathe" ? lat.filter((x) => x.startsWith("fr:")) : [],
+      lat_types: isLatin ? lat.filter((x) => !/^(en|de|fr|wi):/.test(x)) : isEnglish ? lat.filter((x) => x.startsWith("en:"))
+        : subject === "Deutsch" ? lat.filter((x) => x.startsWith("de:")) : subject === "Mathe" ? lat.filter((x) => x.startsWith("fr:"))
+        : WIS_SUBJECTS.includes(subject) ? lat.filter((x) => x.startsWith("wi:")) : [],
     } as Exam]);
     toast(exam ? "Gespeichert" : "Termin eingetragen");
     onDone();
@@ -142,6 +145,12 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
         <div className="grid" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 700 }}>Welche Grammatik kommt dran?</span>
           <div className="typechips">{EN_TYPES.map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`en:${t.id}`)} onClick={() => toggle(lat, setLat, `en:${t.id}`)}>{t.name}</button>)}</div>
+        </div>
+      )}
+      {WIS_SUBJECTS.includes(subject) && (
+        <div className="grid" style={{ gap: 6 }}>
+          <span className="small muted" style={{ fontWeight: 700 }}>Welche Themen kommen dran?</span>
+          <div className="typechips">{WIS_TOPICS.filter((t) => t.subject === subject).map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`wi:${t.id}`)} onClick={() => toggle(lat, setLat, `wi:${t.id}`)}>{t.name}</button>)}</div>
         </div>
       )}
       {subject === "Mathe" && profile.grade >= 5 && (
@@ -218,6 +227,12 @@ export function ExamBreakdown({ exam, profileId, open: initial = false }: { exam
             </span>
           </div>
         ))}
+        {b.hardQuestions.length > 0 && (
+          <div className="small grid" style={{ gap: 2 }}>
+            <b>Schwierige Fragen:</b>
+            {b.hardQuestions.map((h) => <span key={h.q}>{h.q} → <i>{h.a}</i> ({h.wrong}× falsch)</span>)}
+          </div>
+        )}
         {b.hardWords.length > 0 && <div className="small"><b>Schwierige Wörter:</b> {b.hardWords.map((w) => `${w.term} (${w.translation})`).join(", ")}</div>}
         {b.tests.length > 0 && (
           <div className="small grid" style={{ gap: 2 }}>

@@ -59,5 +59,7 @@ export function learnsEnglish(s: State, profileId: string): boolean {
 
 /** Deutsch-Grammatik für Schulkinder ab Klasse 5. */
 export const showGerman = (p: { grade: number }) => p.grade >= 5;
+/** Wissensfächer wie Biologie: ab Klasse 5. */
+export const showKnowledge = (p: { grade: number }) => p.grade >= 5;
 /** Deutsche Lernwörter: werden als Diktat abgefragt (vorlesen + aufschreiben). */
 export const isDictLang = (l: Pick<Language, "tts" | "name">) => (l.tts ?? "").toLowerCase().startsWith("de") || /deutsch|lernw/i.test(l.name);

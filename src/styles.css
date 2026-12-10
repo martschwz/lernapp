@@ -313,3 +313,7 @@ body.kid .mcard { font-size: 1.1rem; }
 body:has(.quiz) .bottomnav { display: none; }
 body:has(.quiz) main.withnav { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 mark.hl { background: var(--warn-bg); color: inherit; border-bottom: 3px solid var(--box2); border-radius: 4px; padding: 0 3px; }
+
+/* Biologie-Abbildungen: eigene helle Fläche, auch im dunklen Modus */
+.biofig { background: #fffdf8; border: 1px solid var(--line); border-radius: 14px; padding: 6px; width: 100%; max-width: 380px; margin: 0 auto; }
+.biofig svg { display: block; width: 100%; height: auto; }

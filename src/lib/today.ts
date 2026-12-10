@@ -2,7 +2,7 @@
 // Wiederholungsmix: aktuelles Mathe-Thema (im Kapitel-Tracker "wird geübt") plus ältere Themen.
 import type { State } from "./store";
 import type { Profile, TodaySettings } from "./types";
-import { cardsOf, isDictLang, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showGerman, showVerbs } from "./selectors";
+import { cardsOf, isDictLang, isKid, langsOfProfile, learnsEnglish, learnsLatin, progressMap, showGerman, showKnowledge, showVerbs } from "./selectors";
 import { DE_TYPES, deTypeKey } from "./german";
 import { EN_TYPES, enTypeKey } from "./english";
 import { LAT_TYPES, latTypeKey } from "./latin";
@@ -12,6 +12,7 @@ import { typesForSection } from "./books";
 import { allKeys } from "./math";
 import { VERBS, verbKey } from "./verbs";
 import { examStations, type ExamStation } from "./exams";
+import { WIS_TOPICS, wisKey } from "./knowledge";
 
 export type Station =
   | { id: string; kind: "vocab"; title: string; detail: string; count: number; minutes: number; languageId: string }
@@ -21,6 +22,7 @@ export type Station =
   | { id: string; kind: "latin"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
   | { id: string; kind: "english"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
   | { id: string; kind: "german"; title: string; detail: string; count: number; minutes: number; types: string[]; probe?: boolean; examId?: string }
+  | { id: string; kind: "knowledge"; title: string; detail: string; count: number; minutes: number; topics: string[]; cardIds?: string[]; probe?: boolean; examId?: string }
   | ExamStation;
 
 export type Plan = { stations: Station[]; hints: string[] };
@@ -75,6 +77,15 @@ export function planToday(s: State, profile: Profile): Plan {
     const due = EN_TYPES.map((t) => t.id).filter((id) => pm.has(enTypeKey(id)) && isDue(pm.get(enTypeKey(id))));
     if (due.length) stations.push({ id: "english", kind: "english", title: "Englisch: Grammatik", types: due, count: amounts.grammar,
       detail: due.map((id) => EN_TYPES.find((t) => t.id === id)!.name).join(", "), minutes: Math.ceil(amounts.grammar * 0.5) });
+  }
+
+  // 2d) Biologie & Co.: begonnene Themen (nicht schon in einer Klassenarbeit), fällige Fragen
+  if (showKnowledge(profile)) {
+    const topics = WIS_TOPICS.filter((t) => !ex.examWis.has(t.id) && t.groups.some((g) => g.cards.some((c) => pm.has(wisKey(c.id)))));
+    const due = topics.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((c) => isDue(pm.get(wisKey(c.id)))).length;
+    const n = Math.min(due, 8);
+    if (n) stations.push({ id: "knowledge", kind: "knowledge", title: "Biologie", topics: topics.map((t) => t.id), count: n,
+      detail: `${n} fällige Fragen: ${topics.map((t) => t.name).join(", ")}`, minutes: Math.ceil(n * 0.4) });
   }
 
   // 3) Mathe

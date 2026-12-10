@@ -152,3 +152,41 @@ describe("Mathe-Arbeit mit direkt gewählten Aufgabentypen", () => {
     expect(r.stations.some((x) => x.kind === "latin")).toBe(false);
   });
 });
+
+describe("Biologie", () => {
+  it("hat eindeutige Karten-IDs, alle Abbildungsnummern und sinnvolle Auswahl-Antworten", async () => {
+    const { WIS_TOPICS, FIGURES, wisOptions } = await import("../knowledge");
+    const cards = WIS_TOPICS.flatMap((t) => t.groups.flatMap((g) => g.cards));
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+    for (const c of cards) {
+      expect(c.q && c.a).toBeTruthy();
+      const o = wisOptions(c);
+      expect(o).toContain(c.a);
+      expect(new Set(o).size).toBe(o.length);
+      expect(o.length).toBe(4);
+      if (c.fig) expect(FIGURES[c.fig.id].labels[c.fig.n - 1]).toBe(c.a);
+    }
+  });
+  it("nimmt begonnene Themen mit fälligen Fragen in „Heute lernen“, aber nicht ungeöffnete", () => {
+    expect(planToday(state(), profile).stations.some((x) => x.kind === "knowledge")).toBe(false);
+    const progress = [{ profile_id: "p", item_key: "wis:wurm.bau.1", box: 1, due: "2000-01-01T00:00:00Z", right_count: 0, wrong_count: 1 }];
+    const st = planToday(state({ progress } as never), profile).stations.find((x) => x.kind === "knowledge");
+    expect(st && st.kind === "knowledge" && st.topics).toEqual(["wurm"]);
+    expect(st?.count).toBe(8);
+  });
+  it("Bio-Arbeit: Station, Bereitschaft und Auswertung je „Ich kann …“-Punkt", async () => {
+    const { stationsForExam, readiness, examBreakdown, examContent } = await import("../exams");
+    const ex = { id: "b", profile_id: "p", subject: "Biologie", title: "KA Bio", date: "2099-01-01", unit_ids: [], topic_ids: [], lat_types: ["wi:wurm", "wi:insekt"], grade: "", note: "" };
+    const s = state({ exams: [ex] } as never);
+    expect(examContent(s, "p", ex).latTypes).toEqual([]);
+    const st = stationsForExam(s, profile, ex, 8, true).stations.find((x) => x.kind === "knowledge");
+    expect(st && st.kind === "knowledge" && st.cardIds?.length).toBe(6);
+    expect(readiness(s, "p", ex)).toBe(0);
+    expect(examBreakdown(s, "p", ex).parts).toHaveLength(8);
+    // zwei Tage vorher: Probetest mit 20 Fragen
+    const soon = new Date(); soon.setDate(soon.getDate() + 2);
+    const ex2 = { ...ex, date: `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, "0")}-${String(soon.getDate()).padStart(2, "0")}` };
+    const st2 = stationsForExam(state({ exams: [ex2] } as never), profile, ex2, 8).stations[0];
+    expect(st2.kind === "knowledge" && st2.probe && st2.count).toBe(20);
+  });
+});

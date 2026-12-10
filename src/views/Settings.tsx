@@ -13,6 +13,7 @@ import { plain } from "../lib/fractions";
 import { latTypeById } from "../lib/latin";
 import { enTypeById } from "../lib/english";
 import { deTypeById } from "../lib/german";
+import { wisCardById } from "../lib/knowledge";
 import { daysUntil, readiness } from "../lib/exams";
 import { countdown, ExamBreakdown, fmtDate } from "./Exams";
 import { mediaSettings, mediaStatus, withRedeemed } from "../lib/media";
@@ -305,6 +306,7 @@ function label(key: string): string {
   if (t === "lat") return `Latein: ${latTypeById(a)?.name ?? a}`;
   if (t === "eng") return `Englisch: ${enTypeById(a)?.name ?? a}`;
   if (t === "deu") return `Deutsch: ${deTypeById(a)?.name ?? a}`;
+  if (t === "wis") { const c = wisCardById(a)?.card; return c ? (c.fig ? `Bio: ${c.a} (Abbildung)` : `Bio: ${c.q}`) : key; }
   return key;
 }
 

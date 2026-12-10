@@ -7,6 +7,7 @@ import { Home } from "./views/Home";
 import { Learn, Words } from "./views/Vocab";
 import { Import } from "./views/Import";
 import { MathTrainer } from "./views/Math";
+import { Knowledge } from "./views/Knowledge";
 import { Today } from "./views/Today";
 import { Exams } from "./views/Exams";
 import { GrammarHub, type GrammarSection } from "./views/EnglishGrammar";
@@ -19,7 +20,7 @@ import { Toaster } from "./components/ui";
 import { PinModal } from "./components/PinModal";
 import { lockParent } from "./lib/pin";
 
-export type View = "home" | "practice" | "progress" | "games" | "today" | "exams" | "learn" | "words" | "verbs" | "grammar" | "math" | "import" | "settings" | "pick";
+export type View = "home" | "practice" | "progress" | "games" | "today" | "exams" | "learn" | "words" | "verbs" | "grammar" | "math" | "import" | "settings" | "pick" | "knowledge";
 
 export default function App() {
   const authReady = useStore((s) => s.authReady);
@@ -79,6 +80,7 @@ export default function App() {
             {(view === "grammar" || view === "verbs") && <GrammarHub profile={profile} onHome={() => go("home")} initial={view === "verbs" ? "verbs" : section} />}
             {view === "exams" && <Exams profile={profile} onPractice={(id) => go("today", { examId: id })} />}
             {view === "today" && <Today profile={profile} examId={examId} startId={stationId} onHome={() => examId ? go("exams") : go("home")} />}
+            {view === "knowledge" && <Knowledge profile={profile} />}
             {view === "math" && <MathTrainer profile={profile} onHome={() => go("home")} />}
             {view === "import" && <Import profile={profile} onSaved={() => go("words")} />}
             {view === "settings" && <Settings />}
