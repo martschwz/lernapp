@@ -12,7 +12,7 @@ import { typesForSection } from "./books";
 import { allKeys } from "./math";
 import { VERBS, verbKey } from "./verbs";
 import { examStations, type ExamStation } from "./exams";
-import { WIS_TOPICS, wisKey } from "./knowledge";
+import { wisKey, wisTopicsFor } from "./knowledge";
 
 export type Station =
   | { id: string; kind: "vocab"; title: string; detail: string; count: number; minutes: number; languageId: string }
@@ -81,10 +81,10 @@ export function planToday(s: State, profile: Profile): Plan {
 
   // 2d) Biologie & Co.: begonnene Themen (nicht schon in einer Klassenarbeit), fällige Fragen
   if (showKnowledge(profile)) {
-    const topics = WIS_TOPICS.filter((t) => !ex.examWis.has(t.id) && t.groups.some((g) => g.cards.some((c) => pm.has(wisKey(c.id)))));
+    const topics = wisTopicsFor(profile.grade).filter((t) => !ex.examWis.has(t.id) && t.groups.some((g) => g.cards.some((c) => pm.has(wisKey(c.id)))));
     const due = topics.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((c) => isDue(pm.get(wisKey(c.id)))).length;
     const n = Math.min(due, 8);
-    if (n) stations.push({ id: "knowledge", kind: "knowledge", title: "Biologie", topics: topics.map((t) => t.id), count: n,
+    if (n) stations.push({ id: "knowledge", kind: "knowledge", title: [...new Set(topics.map((t) => t.subject))].join(" & "), topics: topics.map((t) => t.id), count: n,
       detail: `${n} fällige Fragen: ${topics.map((t) => t.name).join(", ")}`, minutes: Math.ceil(n * 0.4) });
   }
 

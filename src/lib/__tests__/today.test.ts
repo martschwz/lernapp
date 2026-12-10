@@ -190,3 +190,22 @@ describe("Biologie", () => {
     expect(st2.kind === "knowledge" && st2.probe && st2.count).toBe(20);
   });
 });
+
+describe("Sachunterricht (Klasse 3)", () => {
+  it("zeigt Klasse 3 nur Sachunterricht, Klasse 6 nur Biologie, Erwachsenen nichts", async () => {
+    const { wisSubjectsFor } = await import("../knowledge");
+    expect(wisSubjectsFor(3)).toEqual(["Sachunterricht"]);
+    expect(wisSubjectsFor(6)).toEqual(["Biologie"]);
+    expect(wisSubjectsFor(0)).toEqual([]);
+  });
+  it("Wetter-Arbeit gibt eine Station und zählt nicht für Biologie", async () => {
+    const { stationsForExam } = await import("../exams");
+    const kid: Profile = { ...profile, id: "k", grade: 3 };
+    const ex = { id: "w", profile_id: "k", subject: "Sachunterricht", title: "KA Wetter", date: "2099-01-01", unit_ids: [], topic_ids: [], lat_types: ["wi:wetter"], grade: "", note: "" };
+    const st = stationsForExam(state({ exams: [ex], profiles: [kid] } as never), kid, ex, 8, true).stations[0];
+    expect(st.kind === "knowledge" && st.topics).toEqual(["wetter"]);
+    const progress = [{ profile_id: "k", item_key: "wis:wetter.sonne.1", box: 1, due: "2000-01-01T00:00:00Z", right_count: 0, wrong_count: 1 }];
+    const plan = planToday(state({ progress, profiles: [kid] } as never), kid);
+    expect(plan.stations.find((x) => x.kind === "knowledge")?.title).toBe("Sachunterricht");
+  });
+});

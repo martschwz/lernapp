@@ -1,4 +1,4 @@
-// Schematische Abbildungen zum Beschriften (Biologie). Nummern wie in FIGURES (knowledge.ts).
+// Schematische Abbildungen zum Beschriften (Biologie, Sachunterricht). Nummern wie in FIGURES (knowledge.ts).
 // Eigene helle Fläche, damit die Farben auch im dunklen Modus gut lesbar sind.
 import type { FigId } from "../lib/knowledge";
 
@@ -107,8 +107,33 @@ function Insekt({ hi }: { hi?: number }) {
   );
 }
 
+function Wasserkreislauf({ hi }: { hi?: number }) {
+  const marks: Mark[] = [
+    [1, 40, 40, 92, 18], [2, 112, 104, 58, 112], [3, 228, 42, 292, 18], [4, 226, 84, 300, 78], [5, 190, 158, 228, 190], [6, 50, 182, 22, 150],
+  ];
+  return (
+    <svg viewBox="0 0 320 204" role="img" aria-label="Der Wasserkreislauf">
+      <defs><marker id="wkpfeil" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#3b6fb6" /></marker></defs>
+      <rect x={0} y={0} width={320} height={204} fill="#e6f3fc" />
+      <circle cx={40} cy={40} r={18} fill="#ffd43b" stroke="#f0a500" strokeWidth={2} />
+      {Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4; return <line key={k} x1={40 + 23 * Math.cos(a)} y1={40 + 23 * Math.sin(a)} x2={40 + 31 * Math.cos(a)} y2={40 + 31 * Math.sin(a)} stroke="#f0a500" strokeWidth={2.5} strokeLinecap="round" />; })}
+      <path d="M110,204 L120,150 Q170,140 230,95 L262,70 L295,110 Q310,125 320,128 L320,204 Z" fill="#8cc63f" stroke="#5c8a25" strokeWidth={1.5} />
+      <path d="M248,98 L262,70 L276,94 Z" fill="#fff" />
+      <path d="M0,168 Q20,162 40,168 T80,168 T120,168 L125,204 L0,204 Z" fill="#4a90d9" />
+      <path d="M256,112 Q235,130 220,135 Q200,142 195,155 Q188,172 150,175 Q130,177 118,172" fill="none" stroke="#4a90d9" strokeWidth={5} strokeLinecap="round" />
+      <path d="M70,160 Q100,100 180,58" fill="none" stroke="#3b6fb6" strokeWidth={2.5} strokeDasharray="6 4" markerEnd="url(#wkpfeil)" />
+      <path d="M100,160 Q125,115 190,72" fill="none" stroke="#3b6fb6" strokeWidth={2.5} strokeDasharray="6 4" markerEnd="url(#wkpfeil)" />
+      <g fill="#fff" stroke="#9aa9b8" strokeWidth={1.5}>
+        <circle cx={205} cy={50} r={14} /><circle cx={225} cy={38} r={18} /><circle cx={248} cy={48} r={15} /><rect x={200} y={48} width={52} height={16} rx={8} stroke="none" />
+      </g>
+      {[205, 218, 231, 244].map((x, k) => <line key={x} x1={x} y1={70 + (k % 2) * 6} x2={x - 6} y2={88 + (k % 2) * 6} stroke="#3b6fb6" strokeWidth={2.5} strokeLinecap="round" />)}
+      <Marks marks={marks} hi={hi} />
+    </svg>
+  );
+}
+
 /** Abbildung mit hervorgehobener Nummer `hi` (z. B. die gefragte). */
 export function BioFigure({ id, hi }: { id: FigId; hi?: number }) {
-  const Fig = id === "wurm_quer" ? Quer : id === "wurm_laengs" ? Laengs : Insekt;
+  const Fig = id === "wurm_quer" ? Quer : id === "wurm_laengs" ? Laengs : id === "wasserkreislauf" ? Wasserkreislauf : Insekt;
   return <div className="biofig"><Fig hi={hi} /></div>;
 }

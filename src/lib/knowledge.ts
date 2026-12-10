@@ -4,10 +4,11 @@
 // sonst verrutscht der Lernstand.
 import { shuffle } from "./srs";
 
-export type FigId = "wurm_quer" | "wurm_laengs" | "insekt";
+export type FigId = "wurm_quer" | "wurm_laengs" | "insekt" | "wasserkreislauf";
 export type WisCard = { id: string; q: string; a: string; fig?: { id: FigId; n: number } };
 export type WisGroup = { id: string; can: string; cards: WisCard[] };
-export type WisTopic = { id: string; subject: string; name: string; groups: WisGroup[] };
+/** grades = [von, bis] Klassenstufe, für die das Thema angezeigt wird. */
+export type WisTopic = { id: string; subject: string; name: string; grades: [number, number]; groups: WisGroup[] };
 
 /** Abbildungen zum Beschriften: Nummer → Begriff (Nummer = Position + 1). */
 export const FIGURES: Record<FigId, { title: string; labels: string[] }> = {
@@ -23,6 +24,10 @@ export const FIGURES: Record<FigId, { title: string; labels: string[] }> = {
     title: "Äußerer Körperbau eines Insekts",
     labels: ["Fühler", "Facettenauge", "Kopf", "Brust", "Hinterleib", "Vorderflügel", "Hinterflügel", "Bein", "Mundwerkzeuge"],
   },
+  wasserkreislauf: {
+    title: "Der Wasserkreislauf",
+    labels: ["Sonne", "Verdunstung", "Wolke", "Niederschlag (Regen)", "Fluss", "Meer"],
+  },
 };
 
 type Q = [string, string];
@@ -36,7 +41,7 @@ const group = (topic: string, id: string, can: string, qs: Q[], figs: FigId[] = 
 
 export const WIS_TOPICS: WisTopic[] = [
   {
-    id: "wurm", subject: "Biologie", name: "Würmer (Regenwurm)",
+    id: "wurm", subject: "Biologie", name: "Würmer (Regenwurm)", grades: [5, 13],
     groups: [
       group("wurm", "bau", "den inneren und äußeren Körperbau beschreiben", [
         ["Woraus besteht der Körper des Regenwurms von außen gesehen?", "Aus vielen gleichen Ringen, den Segmenten (über 100)."],
@@ -84,7 +89,7 @@ export const WIS_TOPICS: WisTopic[] = [
     ],
   },
   {
-    id: "insekt", subject: "Biologie", name: "Insekten",
+    id: "insekt", subject: "Biologie", name: "Insekten", grades: [5, 13],
     groups: [
       group("insekt", "merk", "Merkmale der Insekten aufzählen", [
         ["Aus welchen drei Abschnitten besteht der Körper eines Insekts?", "Kopf, Brust und Hinterleib."],
@@ -130,6 +135,101 @@ export const WIS_TOPICS: WisTopic[] = [
   },
 ];
 
+// Sachunterricht Klasse 3: kurze, kindgerechte Antworten (werden auch als Auswahl gezeigt)
+WIS_TOPICS.push({
+  id: "wetter", subject: "Sachunterricht", name: "Wetter", grades: [1, 4],
+  groups: [
+    group("wetter", "allg", "Allgemeines zum Wetter", [
+      ["Was ist Wetter?", "Wie es draußen gerade ist: warm oder kalt, sonnig, windig oder regnerisch."],
+      ["Welche vier Dinge machen das Wetter?", "Sonne, Luft, Wasser und Wind."],
+      ["Ist das Wetter überall gleich?", "Nein. Es ist an jedem Ort und zu jeder Zeit anders."],
+      ["Wie heißt das Gerät, mit dem man die Temperatur misst?", "Thermometer."],
+      ["In welcher Einheit misst man die Temperatur?", "In Grad Celsius (°C)."],
+      ["Bei wie viel Grad gefriert Wasser zu Eis?", "Bei 0 °C."],
+    ]),
+    group("wetter", "jahr", "Welche Jahreszeiten gibt es?", [
+      ["Welche vier Jahreszeiten gibt es?", "Frühling, Sommer, Herbst und Winter."],
+      ["In welcher Jahreszeit sind die Tage am längsten und am wärmsten?", "Im Sommer."],
+      ["In welcher Jahreszeit sind die Tage am kürzesten und am kältesten?", "Im Winter."],
+      ["In welcher Jahreszeit fallen die Blätter von den Bäumen?", "Im Herbst."],
+      ["In welcher Jahreszeit fangen die Pflanzen wieder an zu wachsen und zu blühen?", "Im Frühling."],
+      ["Welche Jahreszeit kommt nach dem Winter?", "Der Frühling."],
+    ]),
+    group("wetter", "phaen", "Welche Wetterphänomene kennst du?", [
+      ["Nenne Wetterphänomene.", "Sonne, Regen, Wind, Temperatur, Wolken, Nebel, Schnee, Hagel, Gewitter."],
+      ["Was ist Nebel?", "Eine Wolke ganz unten am Boden."],
+      ["Womit misst man, wie viel Regen gefallen ist?", "Mit einem Regenmesser."],
+      ["Womit sieht man, woher der Wind kommt?", "Mit einer Windfahne (oder einem Windsack)."],
+      ["Was ist Hagel?", "Kleine Eiskörner, die aus Gewitterwolken fallen."],
+    ]),
+    group("wetter", "sonne", "Alle Infos zur Sonne", [
+      ["Was ist die Sonne?", "Ein riesiger, glühend heißer Stern."],
+      ["Was schenkt uns die Sonne?", "Licht und Wärme."],
+      ["Warum brauchen wir die Sonne?", "Ohne Sonne gäbe es kein Leben: Pflanzen, Tiere und Menschen brauchen ihr Licht und ihre Wärme."],
+      ["In welcher Himmelsrichtung geht die Sonne auf?", "Im Osten."],
+      ["In welcher Himmelsrichtung geht die Sonne unter?", "Im Westen."],
+      ["Wo steht die Sonne am Mittag?", "Im Süden."],
+      ["Warum gibt es Tag und Nacht?", "Die Erde dreht sich einmal am Tag um sich selbst. Die Seite zur Sonne hat Tag."],
+      ["Wie lange braucht die Erde einmal um die Sonne herum?", "Ein Jahr."],
+      ["Warum darf man nie direkt in die Sonne schauen?", "Das grelle Licht schadet den Augen."],
+      ["Wie schützt du dich im Sommer vor der Sonne?", "Sonnencreme, Sonnenhut, Sonnenbrille, im Schatten bleiben."],
+    ]),
+    group("wetter", "wind", "Was ist Wind und wie entsteht er?", [
+      ["Was ist Wind?", "Luft, die sich bewegt."],
+      ["Wie entsteht Wind?", "Die Sonne erwärmt die Luft. Warme Luft steigt nach oben, kalte Luft strömt nach. So entsteht Wind."],
+      ["Steigt warme Luft nach oben oder sinkt sie nach unten?", "Sie steigt nach oben."],
+      ["Wie heißt ein sehr starker Wind?", "Sturm (noch stärker: Orkan)."],
+      ["Wie heißt ein leichter, angenehmer Wind?", "Brise."],
+      ["Der Wind kommt aus dem Westen. Wie heißt er?", "Westwind."],
+    ]),
+    group("wetter", "wolke", "Was sind Wolken und wie entstehen sie? Was ist der Wasserkreislauf?", [
+      ["Woraus bestehen Wolken?", "Aus ganz vielen winzigen Wassertröpfchen (oder Eiskristallen)."],
+      ["Wie entstehen Wolken?", "Die Sonne erwärmt Wasser, es verdunstet. Der Wasserdampf steigt auf, kühlt oben ab und wird zu winzigen Tröpfchen."],
+      ["Was passiert beim Verdunsten?", "Wasser wird zu unsichtbarem Wasserdampf und steigt in die Luft."],
+      ["Warum regnet es aus einer Wolke?", "Die Tröpfchen werden größer und schwerer, bis sie herunterfallen."],
+      ["Was ist der Wasserkreislauf?", "Wasser verdunstet, wird zu Wolken, fällt als Regen und fließt zurück ins Meer. Dann beginnt alles von vorne."],
+      ["Wohin fließt das Regenwasser?", "In Bäche, Flüsse und ins Meer, oder es versickert im Boden."],
+    ], ["wasserkreislauf"]),
+    group("wetter", "nied", "Was ist Niederschlag und welche Arten gibt es?", [
+      ["Was ist Niederschlag?", "Wasser, das aus den Wolken auf die Erde fällt."],
+      ["Welche Niederschlagsarten gibt es?", "Regen, Nieselregen, Schnee, Hagel und Graupel."],
+      ["Wann fällt Schnee statt Regen?", "Wenn es so kalt ist, dass das Wasser zu Eiskristallen gefriert."],
+      ["Woraus besteht Schnee?", "Aus vielen kleinen Eiskristallen (Schneeflocken)."],
+      ["Was ist Nieselregen?", "Ganz feiner Regen mit winzigen Tropfen."],
+    ]),
+    group("wetter", "gew", "Was ist ein Gewitter? Was ist gefährlich, was darf man nicht tun?", [
+      ["Was ist ein Gewitter?", "Ein Unwetter mit Blitz und Donner, oft mit Starkregen, Hagel und Sturm."],
+      ["Was ist ein Blitz?", "Ein riesiger elektrischer Funke zwischen Wolke und Erde."],
+      ["Was ist der Donner?", "Der laute Knall, den der Blitz macht."],
+      ["Was ist an einem Gewitter gefährlich?", "Der Blitz kann einschlagen. Bäume und Äste können umstürzen."],
+      ["Darfst du dich bei Gewitter unter einen Baum stellen?", "Nein! Der Blitz schlägt oft in hohe Bäume ein."],
+      ["Darfst du bei Gewitter baden oder schwimmen?", "Nein! Sofort aus dem Wasser gehen."],
+      ["Wo bist du bei Gewitter sicher?", "In einem Haus oder in einem Auto."],
+      ["Was machst du, wenn du draußen vom Gewitter überrascht wirst?", "In die Hocke gehen, Füße eng zusammen, weg von Bäumen, Wasser und Metall."],
+      ["Wie merkst du, wie weit das Gewitter weg ist?", "Sekunden zwischen Blitz und Donner zählen. Je kürzer, desto näher ist das Gewitter."],
+    ]),
+    group("wetter", "regenb", "Wie entsteht ein Regenbogen?", [
+      ["Wann siehst du einen Regenbogen?", "Wenn die Sonne scheint und es gleichzeitig regnet."],
+      ["Wo muss die Sonne sein, damit du den Regenbogen siehst?", "Hinter dir: Die Sonne im Rücken, der Regen vor dir."],
+      ["Wie entsteht ein Regenbogen?", "Das Sonnenlicht scheint durch die Regentropfen und wird in seine Farben zerlegt."],
+      ["Welche Farben hat der Regenbogen?", "Rot, Orange, Gelb, Grün, Blau und Violett."],
+      ["Welche Farbe ist beim Regenbogen ganz außen (oben)?", "Rot."],
+    ]),
+    group("wetter", "bericht", "Wetterbericht und Meteorologe", [
+      ["Warum wollen wir vorher wissen, wie das Wetter wird?", "Damit wir die richtige Kleidung anziehen und Ausflüge planen können."],
+      ["Für wen ist der Wetterbericht besonders wichtig?", "z. B. für Bauern, Piloten, Seeleute und die Feuerwehr."],
+      ["Was ist ein Wetterbericht?", "Eine Vorhersage, wie das Wetter in den nächsten Tagen wird."],
+      ["Worüber informiert uns der Wetterbericht?", "Über Temperatur, Sonne und Wolken, Regen oder Schnee, Wind und Unwetter."],
+      ["Wo findest du den Wetterbericht?", "Im Fernsehen, im Radio, in der Zeitung, im Internet oder in einer App."],
+      ["Was ist ein Meteorologe?", "Ein Wetterforscher. Er beobachtet und misst das Wetter und sagt es vorher."],
+      ["Womit sammeln Meteorologen Daten über das Wetter?", "Mit Wetterstationen, Wetterballons und Wettersatelliten."],
+    ]),
+  ],
+});
+
+/** Themen, die für eine Klassenstufe passen (0 = Erwachsene: keine). */
+export const wisTopicsFor = (grade: number) => WIS_TOPICS.filter((t) => grade >= t.grades[0] && grade <= t.grades[1]);
+export const wisSubjectsFor = (grade: number) => [...new Set(wisTopicsFor(grade).map((t) => t.subject))];
 export const WIS_SUBJECTS = [...new Set(WIS_TOPICS.map((t) => t.subject))];
 export const wisKey = (cardId: string) => `wis:${cardId}`;
 export const wisTopicById = (id: string) => WIS_TOPICS.find((t) => t.id === id);

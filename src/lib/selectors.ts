@@ -1,3 +1,4 @@
+import { wisTopicsFor } from "./knowledge";
 import type { State } from "./store";
 import type { Card, Language, Progress, Unit } from "./types";
 import { isDue } from "./srs";
@@ -59,7 +60,7 @@ export function learnsEnglish(s: State, profileId: string): boolean {
 
 /** Deutsch-Grammatik für Schulkinder ab Klasse 5. */
 export const showGerman = (p: { grade: number }) => p.grade >= 5;
-/** Wissensfächer wie Biologie: ab Klasse 5. */
-export const showKnowledge = (p: { grade: number }) => p.grade >= 5;
+/** Wissensfächer (Biologie, Sachunterricht …): wenn es Themen für die Klassenstufe gibt. */
+export const showKnowledge = (p: { grade: number }) => wisTopicsFor(p.grade).length > 0;
 /** Deutsche Lernwörter: werden als Diktat abgefragt (vorlesen + aufschreiben). */
 export const isDictLang = (l: Pick<Language, "tts" | "name">) => (l.tts ?? "").toLowerCase().startsWith("de") || /deutsch|lernw/i.test(l.name);

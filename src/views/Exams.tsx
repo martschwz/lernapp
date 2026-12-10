@@ -7,8 +7,8 @@ import { daysUntil, readiness, examBreakdown, LEVEL_NAMES, gradeEstimate } from 
 import { LAT_TYPES } from "../lib/latin";
 import { EN_TYPES } from "../lib/english";
 import { DE_TYPES } from "../lib/german";
-import { showGerman, showKnowledge } from "../lib/selectors";
-import { WIS_SUBJECTS, WIS_TOPICS } from "../lib/knowledge";
+import { showGerman } from "../lib/selectors";
+import { WIS_SUBJECTS, WIS_TOPICS, wisSubjectsFor } from "../lib/knowledge";
 import { ensureParent } from "../lib/pin";
 import { Confirm, toast } from "../components/ui";
 
@@ -83,7 +83,7 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
   const s = useStore((x) => x);
   const langs = langsOfProfile(s, profile.id);
   const subjects = [...(showGerman(profile) && !langs.some((l) => l.name === "Deutsch") ? ["Deutsch"] : []), ...langs.map((l) => l.name), ...(profile.subjects.includes("math") ? ["Mathe"] : []),
-    ...(showKnowledge(profile) ? WIS_SUBJECTS : []), "Sonstiges"];
+    ...wisSubjectsFor(profile.grade), "Sonstiges"];
   const [subject, setSubject] = useState(exam?.subject ?? subjects[0] ?? "Mathe");
   const [title, setTitle] = useState(exam?.title ?? "");
   const [date, setDate] = useState(exam?.date ?? "");
@@ -150,7 +150,7 @@ function ExamForm({ profile, exam, onDone }: { profile: Profile; exam?: Exam; on
       {WIS_SUBJECTS.includes(subject) && (
         <div className="grid" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 700 }}>Welche Themen kommen dran?</span>
-          <div className="typechips">{WIS_TOPICS.filter((t) => t.subject === subject).map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`wi:${t.id}`)} onClick={() => toggle(lat, setLat, `wi:${t.id}`)}>{t.name}</button>)}</div>
+          <div className="typechips">{WIS_TOPICS.filter((t) => t.subject === subject && profile.grade >= t.grades[0] && profile.grade <= t.grades[1]).map((t) => <button type="button" key={t.id} aria-pressed={lat.includes(`wi:${t.id}`)} onClick={() => toggle(lat, setLat, `wi:${t.id}`)}>{t.name}</button>)}</div>
         </div>
       )}
       {subject === "Mathe" && profile.grade >= 5 && (

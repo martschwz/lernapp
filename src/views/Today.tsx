@@ -19,7 +19,7 @@ import { buildDeTasks, GermanQuiz } from "./GermanGrammar";
 import { buildEnTasks, EnglishQuiz } from "./EnglishGrammar";
 import { buildLatTasks, LatinQuiz, loadLatOptions } from "./LatinGrammar";
 import { pickWis, wisItem } from "./Knowledge";
-import { wisCardById, wisCards } from "../lib/knowledge";
+import { wisCardById, wisCards, wisTopicById } from "../lib/knowledge";
 
 type Running =
   | { st: Station; kind: "quiz"; items: QuizItem[]; mode: "type" | "card" | "numpad" | "mc"; log: { subject: string; topic: string } }
@@ -72,8 +72,8 @@ export function Today({ profile, onHome, examId, startId }: { profile: Profile; 
     } else if (st.kind === "knowledge") {
       // Probetest als Auswahl (wie in der Arbeit ohne Hilfe), sonst Karteikarte
       const cards = st.cardIds ? st.cardIds.map((id) => wisCardById(id)?.card).filter((c) => !!c) : pickWis(pm, wisCards(st.topics), st.count);
-      setRun({ st, kind: "quiz", mode: st.probe ? "mc" : "card", items: shuffle(cards).map((c) => wisItem(c, !!st.probe)),
-        log: { subject: "Biologie", topic: st.examId ? (st.probe ? `Probetest: ${st.title}` : `Klassenarbeit: ${st.title}`) : "Heute lernen" } });
+      setRun({ st, kind: "quiz", mode: st.probe || kid ? "mc" : "card", items: shuffle(cards).map((c) => wisItem(c, !!st.probe || kid, kid)),
+        log: { subject: wisTopicById(st.topics[0])?.subject ?? "Wissen", topic: st.examId ? (st.probe ? `Probetest: ${st.title}` : `Klassenarbeit: ${st.title}`) : "Heute lernen" } });
     } else if (st.kind === "german") {
       setRun({ st, kind: "german", tasks: buildDeTasks(pm, st.types, st.count) });
     } else if (st.kind === "english") {

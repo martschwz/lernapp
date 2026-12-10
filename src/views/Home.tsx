@@ -15,6 +15,7 @@ import { LAT_TYPES, latTypeKey } from "../lib/latin";
 import { TYPES as FRAC_TYPES, typeKey } from "../lib/fractions";
 import { typesForSection } from "../lib/books";
 import { speak } from "../lib/speech";
+import { wisKey, wisTopicsFor } from "../lib/knowledge";
 import { Icon, Ring } from "../components/Icons";
 import { StickerBadge } from "./Progress";
 import { countdown } from "./Exams";
@@ -192,6 +193,10 @@ function KidHome({ profile, go }: { profile: Profile; go: Go }) {
   const langs = profile.subjects.includes("lang") ? langsOfProfile(s, profile.id) : [];
   const vocabDue = langs.length ? cardsOf(s, profile.id).filter((c) => isDue(c.p)).length : 0;
   const earned = stickers(s, profile).filter((x) => x.earned);
+  const wis = wisTopicsFor(profile.grade);
+  const wisDue = wis.filter((t) => t.groups.some((g) => g.cards.some((c) => pm.has(wisKey(c.id)))))
+    .flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((c) => isDue(pm.get(wisKey(c.id)))).length;
+  const exams = s.missingTables.includes("exams") ? [] : upcomingExams(s, profile.id).filter((e) => daysUntil(e.date) <= 30).slice(0, 2);
   const hello = open.length
     ? `Hallo ${profile.name}! Tippe auf den großen grünen Knopf, dann geht es los.`
     : `Hallo ${profile.name}! Für heute hast du alles geschafft. Super!`;
@@ -215,7 +220,24 @@ function KidHome({ profile, go }: { profile: Profile; go: Go }) {
         </span>
       </button>
 
+      {exams.map((exam) => (
+        <button key={exam.id} className="infocard" onClick={() => go("today", { examId: exam.id })}>
+          <span className="iconbox warm"><Icon name="calendar" /></span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b>{exam.title}</b>
+            <span className="small muted" style={{ display: "block" }}>{exam.subject} · {countdown(exam.date)} · hier üben</span>
+          </span>
+        </button>
+      ))}
+
       <div className="tiles">
+        {wis.length > 0 && (
+          <button className="tile big" onClick={() => go("knowledge")}>
+            <span className="tileicon" style={{ background: "var(--tint-teal)", color: "var(--ink-teal)" }}>SU</span>
+            <b>{[...new Set(wis.map((t) => t.subject))].join(" & ")}</b>
+            <span className="small muted" style={{ fontWeight: 700 }}>{wisDue ? `${wisDue} zum Üben` : wis.map((t) => t.name).join(", ")}</span>
+          </button>
+        )}
         {profile.subjects.includes("math") && (
           <button className="tile big" onClick={() => go("math")}>
             <span className="tileicon" style={{ background: "var(--tint-orange)", color: "var(--ink-orange)" }}>1×1</span>
