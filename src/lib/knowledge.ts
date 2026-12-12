@@ -4,7 +4,7 @@
 // sonst verrutscht der Lernstand.
 import { shuffle } from "./srs";
 
-export type FigId = "regenwurm_quer" | "regenwurm_laengs" | "insekt" | "wasserkreislauf";
+export type FigId = "regenwurm_quer" | "regenwurm_laengs" | "biene" | "wasserkreislauf";
 export type WisCard = { id: string; q: string; a: string; fig?: { id: FigId; n: number } };
 export type WisGroup = { id: string; can: string; cards: WisCard[] };
 /** grades = [von, bis] Klassenstufe, für die das Thema angezeigt wird. */
@@ -21,9 +21,9 @@ export const FIGURES: Record<FigId, { title: string; labels: string[] }> = {
     title: "Längsschnitt durch das Vorderende eines Regenwurms",
     labels: ["Mund", "Gehirn", "Schlund", "Speiseröhre", "Herzen (Ringgefäße)", "Samenblasen (Fortpflanzung)", "Kropf", "Muskelmagen", "Darm", "Rückengefäß", "Bauchgefäß", "Bauchmark"],
   },
-  insekt: {
-    title: "Äußerer Körperbau eines Insekts",
-    labels: ["Fühler", "Facettenauge", "Kopf", "Brust", "Hinterleib", "Vorderflügel", "Hinterflügel", "Bein", "Mundwerkzeuge"],
+  biene: {
+    title: "Äußerer Körperbau eines Insekts (Honigbiene)",
+    labels: ["Fühler", "Facettenauge", "Mundwerkzeuge (Rüssel)", "Kopf", "Brust", "Hinterleib", "Vorderbein", "Mittelbein", "Hinterbein", "Vorderflügel", "Hinterflügel", "Stachel"],
   },
   wasserkreislauf: {
     title: "Der Wasserkreislauf",
@@ -110,7 +110,7 @@ export const WIS_TOPICS: WisTopic[] = [
         ["Welche Mundwerkzeuge hat ein Schmetterling?", "Einen Saugrüssel (saugend)."],
         ["Welche Mundwerkzeuge hat eine Stechmücke?", "Stechend-saugende Mundwerkzeuge."],
         ["Welche Mundwerkzeuge hat eine Stubenfliege?", "Leckend-saugende Mundwerkzeuge (Tupfrüssel)."],
-      ], ["insekt"]),
+      ], ["biene"]),
       group("insekt", "org", "Besonderheiten von Blut-, Atmungs- und Nervensystem der Insekten beschreiben", [
         ["Wie atmen Insekten?", "Durch Tracheen: fein verzweigte Luftröhren, die den Sauerstoff direkt zu den Organen bringen."],
         ["Wo strömt bei Insekten die Luft in den Körper?", "Durch Atemlöcher (Stigmen) an den Seiten von Brust und Hinterleib."],

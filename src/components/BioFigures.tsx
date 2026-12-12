@@ -3,6 +3,7 @@
 import type { FigId } from "../lib/knowledge";
 import laengsImg from "../assets/bio/regenwurm_laengs.webp";
 import querImg from "../assets/bio/regenwurm_quer.webp";
+import bieneImg from "../assets/bio/biene.webp";
 
 type Mark = [n: number, tx: number, ty: number, mx: number, my: number]; // Ziel (tx,ty) ← Nummer bei (mx,my)
 
@@ -27,6 +28,8 @@ const PHOTOS: Partial<Record<FigId, { src: string; w: number; h: number; at: Rec
   regenwurm_laengs: { src: laengsImg, w: 1005, h: 375, at: {
     1: [33, 300], 2: [72, 80], 3: [203, 30], 4: [326, 30], 5: [465, 30], 6: [353, 330],
     7: [623, 30], 8: [778, 30], 9: [860, 333], 10: [945, 30], 11: [570, 330], 12: [753, 330] } },
+  biene: { src: bieneImg, w: 855, h: 640, at: {
+    1: [35, 231], 2: [48, 436], 3: [83, 516], 4: [159, 164], 5: [305, 128], 6: [799, 304], 7: [305, 606], 8: [491, 606], 9: [590, 606], 10: [817, 81], 11: [771, 211], 12: [825, 502] } },
   regenwurm_quer: { src: querImg, w: 655, h: 465, at: {
     1: [91, 33], 2: [35, 133], 3: [25, 220], 4: [25, 310], 5: [68, 412], 6: [585, 33], 7: [613, 127], 8: [613, 223], 9: [600, 319], 10: [543, 409] } },
 };
@@ -38,36 +41,6 @@ function Photo({ id, hi }: { id: FigId; hi?: number }) {
     <svg viewBox={`0 0 ${f.w} ${f.h}`} role="img" aria-label={id}>
       <image href={f.src} x={0} y={0} width={f.w} height={f.h} />
       {m && <circle cx={m[0]} cy={m[1]} r={26} fill="none" stroke="#e8590c" strokeWidth={7} />}
-    </svg>
-  );
-}
-
-function Insekt({ hi }: { hi?: number }) {
-  const W = 260;
-  const legs = [[[110, 98], [88, 85], [70, 60]], [[108, 112], [80, 115], [58, 132]], [[110, 128], [88, 150], [75, 188]]];
-  const mirror = (l: number[][]) => l.map(([x, y]) => [W - x, y]);
-  const poly = (l: number[][]) => l.map((p) => p.join(",")).join(" ");
-  const wing = { fill: "rgba(150,200,240,0.5)", stroke: "#6b8fb3", strokeWidth: 1.5 };
-  const marks: Mark[] = [
-    [1, 100, 16, 40, 20], [2, 114, 55, 40, 60], [3, 130, 47, 220, 30], [4, 130, 112, 20, 112], [5, 130, 205, 30, 230],
-    [6, 205, 82, 244, 62], [7, 200, 152, 244, 180], [8, 80, 115, 22, 160], [9, 130, 80, 222, 108],
-  ];
-  return (
-    <svg viewBox="0 0 260 270" role="img" aria-label="Äußerer Körperbau eines Insekts">
-      {[...legs, ...legs.map(mirror)].map((l, i) => <polyline key={i} points={poly(l)} fill="none" stroke="#4a3b2a" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />)}
-      <ellipse cx={190} cy={92} rx={48} ry={16} transform="rotate(-20 190 92)" {...wing} />
-      <ellipse cx={70} cy={92} rx={48} ry={16} transform="rotate(20 70 92)" {...wing} />
-      <ellipse cx={186} cy={142} rx={42} ry={15} transform="rotate(25 186 142)" {...wing} />
-      <ellipse cx={74} cy={142} rx={42} ry={15} transform="rotate(-25 74 142)" {...wing} />
-      <path d="M122,44 Q105,25 95,8 M138,44 Q155,25 165,8" fill="none" stroke="#4a3b2a" strokeWidth={2.5} strokeLinecap="round" />
-      <ellipse cx={130} cy={196} rx={30} ry={58} fill="#b9894f" stroke="#6e4f2a" strokeWidth={1.5} />
-      {[160, 180, 200, 220, 238].map((y) => <path key={y} d={`M${130 - Math.sqrt(Math.max(0, 1 - ((y - 196) / 58) ** 2)) * 30},${y} Q130,${y + 6} ${130 + Math.sqrt(Math.max(0, 1 - ((y - 196) / 58) ** 2)) * 30},${y}`} fill="none" stroke="#6e4f2a" strokeWidth={1.2} />)}
-      <ellipse cx={130} cy={112} rx={22} ry={27} fill="#a87a45" stroke="#6e4f2a" strokeWidth={1.5} />
-      <circle cx={130} cy={60} r={18} fill="#a87a45" stroke="#6e4f2a" strokeWidth={1.5} />
-      <ellipse cx={116} cy={55} rx={6} ry={8} fill="#3a3a3a" />
-      <ellipse cx={144} cy={55} rx={6} ry={8} fill="#3a3a3a" />
-      <path d="M124,76 L120,84 M136,76 L140,84" stroke="#4a3b2a" strokeWidth={2.5} strokeLinecap="round" />
-      <Marks marks={marks} hi={hi} />
     </svg>
   );
 }
@@ -100,6 +73,5 @@ function Wasserkreislauf({ hi }: { hi?: number }) {
 /** Abbildung mit hervorgehobener Nummer `hi` (z. B. die gefragte). */
 export function BioFigure({ id, hi }: { id: FigId; hi?: number }) {
   if (PHOTOS[id]) return <div className="biofig wide"><Photo id={id} hi={hi} /></div>;
-  const Fig = id === "wasserkreislauf" ? Wasserkreislauf : Insekt;
-  return <div className="biofig"><Fig hi={hi} /></div>;
+  return <div className="biofig"><Wasserkreislauf hi={hi} /></div>;
 }
