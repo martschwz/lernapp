@@ -1,11 +1,11 @@
 // Schematische Abbildungen zum Beschriften (Biologie, Sachunterricht). Nummern wie in FIGURES (knowledge.ts).
 // Eigene helle Fläche, damit die Farben auch im dunklen Modus gut lesbar sind.
 import type { FigId } from "../lib/knowledge";
+import laengsImg from "../assets/bio/regenwurm_laengs.webp";
+import querImg from "../assets/bio/regenwurm_quer.webp";
 
 type Mark = [n: number, tx: number, ty: number, mx: number, my: number]; // Ziel (tx,ty) ← Nummer bei (mx,my)
 
-const SKIN = "#f6d2cc", SKIN_LINE = "#b46a63", RING = "#e3a19a", LONG = "#c97b74", CAVITY = "#e4f1fb";
-const GUT = "#d8b48c", GUT_LINE = "#a07a52", BLOOD = "#d63c3c", NERVE = "#f2cf4a", NERVE_LINE = "#b8941c";
 
 function Marks({ marks, hi }: { marks: Mark[]; hi?: number }) {
   return (
@@ -22,57 +22,22 @@ function Marks({ marks, hi }: { marks: Mark[]; hi?: number }) {
   );
 }
 
-function Quer({ hi }: { hi?: number }) {
-  const cx = 130, cy = 125;
-  const pt = (deg: number, r: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)] as const;
-  const bristles = [115, 65, 160, 20].map((d) => [pt(d, 99), pt(d, 114)]);
-  const marks: Mark[] = [
-    [1, ...pt(-45, 100), 240, 20], [2, ...pt(-135, 93), 22, 22], [3, ...pt(180, 80), 12, 110],
-    [4, 172, 108, 248, 100], [5, 110, 118, 12, 160], [6, 130, 72, 130, 10],
-    [7, 136, 160, 248, 190], [8, 125, 184, 40, 240], [9, ...bristles[1][1], 225, 243],
-  ];
-  return (
-    <svg viewBox="0 0 260 256" role="img" aria-label="Querschnitt durch einen Regenwurm">
-      {bristles.map(([a, b], i) => <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#6b4a3a" strokeWidth={2.5} strokeLinecap="round" />)}
-      <circle cx={cx} cy={cy} r={100} fill={SKIN} stroke={SKIN_LINE} strokeWidth={2} />
-      <circle cx={cx} cy={cy} r={93} fill="none" stroke={RING} strokeWidth={10} />
-      <circle cx={cx} cy={cy} r={80} fill="none" stroke={LONG} strokeWidth={14} strokeDasharray="10 4" />
-      <circle cx={cx} cy={cy} r={72} fill={CAVITY} />
-      <circle cx={130} cy={120} r={30} fill={GUT} stroke={GUT_LINE} strokeWidth={1.5} />
-      <circle cx={130} cy={72} r={8} fill={BLOOD} />
-      <circle cx={130} cy={160} r={6} fill={BLOOD} />
-      <ellipse cx={130} cy={182} rx={13} ry={7} fill={NERVE} stroke={NERVE_LINE} />
-      <Marks marks={marks} hi={hi} />
-    </svg>
-  );
-}
+// Fotos/Zeichnungen statt SVG: Nummer-Position im (zugeschnittenen) Bild, die gefragte wird orange umkreist
+const PHOTOS: Partial<Record<FigId, { src: string; w: number; h: number; at: Record<number, [number, number]> }>> = {
+  regenwurm_laengs: { src: laengsImg, w: 1005, h: 375, at: {
+    1: [33, 300], 2: [72, 80], 3: [203, 30], 4: [326, 30], 5: [465, 30], 6: [353, 330],
+    7: [623, 30], 8: [778, 30], 9: [860, 333], 10: [945, 30], 11: [570, 330], 12: [753, 330] } },
+  regenwurm_quer: { src: querImg, w: 655, h: 465, at: {
+    1: [91, 33], 2: [35, 133], 3: [25, 220], 4: [25, 310], 5: [68, 412], 6: [585, 33], 7: [613, 127], 8: [613, 223], 9: [600, 319], 10: [543, 409] } },
+};
 
-function Laengs({ hi }: { hi?: number }) {
-  const walls = Array.from({ length: 12 }, (_, k) => 60 + 22 * k);
-  const knots = walls.slice(0, -1).map((x) => x + 11);
-  const marks: Mark[] = [
-    [1, 13, 85, 12, 158], [2, 30, 62, 25, 15], [3, 42, 85, 60, 15], [4, 94, 62, 100, 15], [5, 130, 85, 140, 15],
-    [6, 172, 85, 180, 158], [7, 260, 85, 260, 15], [8, 220, 55, 220, 15], [9, 240, 110, 240, 158],
-    [10, 291, 122, 300, 158], [11, 302, 46, 322, 15],
-  ];
+function Photo({ id, hi }: { id: FigId; hi?: number }) {
+  const f = PHOTOS[id]!;
+  const m = hi ? f.at[hi] : undefined;
   return (
-    <svg viewBox="0 0 340 172" role="img" aria-label="Längsschnitt durch das Vorderende eines Regenwurms">
-      <path d="M10,85 Q14,42 50,40 L320,40 Q332,40 332,52 L332,118 Q332,130 320,130 L50,130 Q14,128 10,85 Z" fill={SKIN} stroke={SKIN_LINE} strokeWidth={2} />
-      {walls.map((x) => <line key={x} x1={x} y1={42} x2={x} y2={128} stroke={LONG} strokeWidth={1.2} />)}
-      <line x1={30} y1={55} x2={331} y2={55} stroke={BLOOD} strokeWidth={4} />
-      <line x1={30} y1={110} x2={331} y2={110} stroke={BLOOD} strokeWidth={3} />
-      {[72, 83, 94, 105, 116].map((x) => <ellipse key={x} cx={x} cy={83} rx={4} ry={27} fill="none" stroke={BLOOD} strokeWidth={2} />)}
-      <rect x={20} y={72} width={40} height={26} rx={8} fill="#c98f6b" stroke={GUT_LINE} />
-      <rect x={58} y={80} width={55} height={10} fill={GUT} stroke={GUT_LINE} />
-      <ellipse cx={130} cy={85} rx={20} ry={14} fill={GUT} stroke={GUT_LINE} />
-      <ellipse cx={172} cy={85} rx={22} ry={17} fill="#8a5a3b" stroke="#5e3b24" />
-      <rect x={193} y={74} width={138} height={22} fill={GUT} stroke={GUT_LINE} />
-      <path d="M10,85 L20,85" stroke={GUT_LINE} strokeWidth={2} />
-      <line x1={30} y1={62} x2={36} y2={122} stroke={NERVE_LINE} strokeWidth={2} />
-      <ellipse cx={30} cy={62} rx={8} ry={5} fill={NERVE} stroke={NERVE_LINE} />
-      <line x1={36} y1={122} x2={331} y2={122} stroke={NERVE} strokeWidth={4} />
-      {knots.map((x) => <circle key={x} cx={x} cy={122} r={3.5} fill={NERVE} stroke={NERVE_LINE} />)}
-      <Marks marks={marks} hi={hi} />
+    <svg viewBox={`0 0 ${f.w} ${f.h}`} role="img" aria-label={id}>
+      <image href={f.src} x={0} y={0} width={f.w} height={f.h} />
+      {m && <circle cx={m[0]} cy={m[1]} r={26} fill="none" stroke="#e8590c" strokeWidth={7} />}
     </svg>
   );
 }
@@ -134,6 +99,7 @@ function Wasserkreislauf({ hi }: { hi?: number }) {
 
 /** Abbildung mit hervorgehobener Nummer `hi` (z. B. die gefragte). */
 export function BioFigure({ id, hi }: { id: FigId; hi?: number }) {
-  const Fig = id === "wurm_quer" ? Quer : id === "wurm_laengs" ? Laengs : id === "wasserkreislauf" ? Wasserkreislauf : Insekt;
+  if (PHOTOS[id]) return <div className="biofig wide"><Photo id={id} hi={hi} /></div>;
+  const Fig = id === "wasserkreislauf" ? Wasserkreislauf : Insekt;
   return <div className="biofig"><Fig hi={hi} /></div>;
 }

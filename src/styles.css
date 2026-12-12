@@ -317,3 +317,4 @@ mark.hl { background: var(--warn-bg); color: inherit; border-bottom: 3px solid v
 /* Biologie-Abbildungen: eigene helle Fläche, auch im dunklen Modus */
 .biofig { background: #fffdf8; border: 1px solid var(--line); border-radius: 14px; padding: 6px; width: 100%; max-width: 380px; margin: 0 auto; }
 .biofig svg { display: block; width: 100%; height: auto; }
+.biofig.wide { max-width: 560px; background: #fff; }

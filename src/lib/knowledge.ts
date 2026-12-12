@@ -4,7 +4,7 @@
 // sonst verrutscht der Lernstand.
 import { shuffle } from "./srs";
 
-export type FigId = "wurm_quer" | "wurm_laengs" | "insekt" | "wasserkreislauf";
+export type FigId = "regenwurm_quer" | "regenwurm_laengs" | "insekt" | "wasserkreislauf";
 export type WisCard = { id: string; q: string; a: string; fig?: { id: FigId; n: number } };
 export type WisGroup = { id: string; can: string; cards: WisCard[] };
 /** grades = [von, bis] Klassenstufe, für die das Thema angezeigt wird. */
@@ -12,13 +12,14 @@ export type WisTopic = { id: string; subject: string; name: string; grades: [num
 
 /** Abbildungen zum Beschriften: Nummer → Begriff (Nummer = Position + 1). */
 export const FIGURES: Record<FigId, { title: string; labels: string[] }> = {
-  wurm_quer: {
+  // Bilder in src/assets/bio (von der Familie geliefert), Nummern wie im Bild
+  regenwurm_quer: {
     title: "Querschnitt durch einen Regenwurm",
-    labels: ["Haut (mit Schleim)", "Ringmuskulatur", "Längsmuskulatur", "Leibeshöhle (mit Flüssigkeit)", "Darm", "Rückengefäß", "Bauchgefäß", "Bauchmark", "Borste"],
+    labels: ["Haut (mit Schleim)", "Ringmuskulatur", "Längsmuskulatur", "Borsten", "Leibeshöhle (mit Flüssigkeit)", "Rückengefäß", "Darm", "Ausscheidungsorgan (Niere)", "Bauchgefäß", "Bauchmark"],
   },
-  wurm_laengs: {
+  regenwurm_laengs: {
     title: "Längsschnitt durch das Vorderende eines Regenwurms",
-    labels: ["Mund", "Gehirn", "Schlund", "Herzen (Ringgefäße)", "Kropf", "Muskelmagen", "Darm", "Rückengefäß", "Bauchgefäß", "Bauchmark", "Scheidewand (Querwand)"],
+    labels: ["Mund", "Gehirn", "Schlund", "Speiseröhre", "Herzen (Ringgefäße)", "Samenblasen (Fortpflanzung)", "Kropf", "Muskelmagen", "Darm", "Rückengefäß", "Bauchgefäß", "Bauchmark"],
   },
   insekt: {
     title: "Äußerer Körperbau eines Insekts",
@@ -76,7 +77,7 @@ export const WIS_TOPICS: WisTopic[] = [
         ["Was liegt im Querschnitt ganz unten unter dem Darm?", "Das Bauchmark (darüber das Bauchgefäß)."],
         ["Welche Schicht liegt beim Hautmuskelschlauch direkt unter der Haut?", "Die Ringmuskulatur (danach kommt die Längsmuskulatur)."],
         ["Was liegt im Längsschnitt direkt vor dem Darm?", "Der Muskelmagen (davor der Kropf)."],
-      ], ["wurm_quer", "wurm_laengs"]),
+      ], ["regenwurm_quer", "regenwurm_laengs"]),
       group("wurm", "ern", "beschreiben, wie sich Regenwürmer ernähren", [
         ["Wovon ernährt sich der Regenwurm?", "Von abgestorbenen Pflanzenteilen (z. B. Laub) und von Erde mit winzigen Lebewesen darin."],
         ["Wie kommt der Regenwurm an Blätter?", "Er zieht sie nachts in seine Wohnröhre und lässt sie dort vermodern."],
