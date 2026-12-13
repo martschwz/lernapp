@@ -228,7 +228,7 @@ export function Numpad({ value, onChange, onSubmit }: { value: string; onChange:
   );
 }
 
-export function Summary({ result, onHome, onRetry }: { result: QuizResult; onHome: () => void; onRetry?: () => void }) {
+export function Summary({ result, onHome, onRetry, homeLabel = "Zur Übersicht" }: { result: QuizResult; onHome: () => void; onRetry?: () => void; homeLabel?: string }) {
   const total = result.right + result.wrong;
   const pct = total ? Math.round((result.right / total) * 100) : 0;
   return (
@@ -250,7 +250,7 @@ export function Summary({ result, onHome, onRetry }: { result: QuizResult; onHom
           </div>
         )}
         <div className="row" style={{ justifyContent: "center" }}>
-          <button className="btn" onClick={onHome}>Zur Übersicht</button>
+          <button className="btn" onClick={onHome}>{homeLabel}</button>
           {onRetry && result.wrongItems.length > 0 && <button className="btn primary" onClick={onRetry}>Fehler nochmal üben</button>}
         </div>
       </section>

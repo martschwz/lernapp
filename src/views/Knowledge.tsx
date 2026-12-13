@@ -53,7 +53,7 @@ export function Knowledge({ profile }: { profile: Profile }) {
     setRun({ items: pickWis(pm, cards, size).map((c) => wisItem(c, mode === "mc", kid)), topic });
   };
 
-  if (result) return <Summary result={result} onHome={() => setResult(null)} onRetry={() => setRun({ items: shuffle(result.wrongItems.map((w) => wisItem(wisCardById(w.key!.slice(4))!.card, mode === "mc", kid))), topic: "Fehler wiederholen" })} />;
+  if (result) return <Summary result={result} homeLabel={`Zurück zu ${subjects}`} onHome={() => { setResult(null); window.scrollTo(0, 0); }} onRetry={() => setRun({ items: shuffle(result.wrongItems.map((w) => wisItem(wisCardById(w.key!.slice(4))!.card, mode === "mc", kid))), topic: "Fehler wiederholen" })} />;
   if (run) return <Quiz items={run.items} mode={mode} profileId={profile.id} log={{ subject: subjects, topic: run.topic }}
     onDone={(r) => { setRun(null); setResult(r); }} onQuit={(r) => { setRun(null); if (r.right + r.wrong) setResult(r); }} />;
 

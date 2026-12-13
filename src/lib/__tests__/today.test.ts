@@ -209,3 +209,14 @@ describe("Sachunterricht (Klasse 3)", () => {
     expect(plan.stations.find((x) => x.kind === "knowledge")?.title).toBe("Sachunterricht");
   });
 });
+
+describe("Auswahl-Antworten", () => {
+  it("nimmt bei Wetter die eigenen falschen Antworten", async () => {
+    const { wisTopicById, wisOptions } = await import("../knowledge");
+    const cards = wisTopicById("wetter")!.groups.flatMap((g) => g.cards).filter((c) => !c.fig);
+    for (const c of cards) {
+      expect(c.wrong).toHaveLength(3);
+      expect(new Set(wisOptions(c))).toEqual(new Set([c.a, ...c.wrong!]));
+    }
+  });
+});
