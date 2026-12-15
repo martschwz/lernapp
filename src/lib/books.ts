@@ -24,7 +24,7 @@ export const BOOKS: Book[] = [
         ["4 Überstumpfe Winkel", 84], ["5 Kreisausschnitte und Kreisdiagramme", 87], ["Training & Test", 91],
       ] },
       { title: "IV Rationale Zahlen multiplizieren und dividieren", sections: [
-        ["1 Brüche vervielfachen und teilen", 96, ["mal_ganz"]], ["2 Brüche multiplizieren", 100, ["mal"]], ["3 Brüche dividieren", 105, ["geteilt"]],
+        ["1 Brüche vervielfachen und teilen", 96, ["mal_ganz", "mal_gemischt"]], ["2 Brüche multiplizieren", 100, ["mal"]], ["3 Brüche dividieren", 105, ["geteilt"]],
         ["4 Rechenarten verbinden – Rechenvorteile", 109, ["mal", "geteilt", "add_pos"]], ["5 Mit Zehnerpotenzen multiplizieren und dividieren", 113, ["zehner"]],
         ["6 Dezimalzahlen multiplizieren", 116, ["dez_mal"]], ["7 Dezimalzahlen durch ganze Zahlen dividieren", 121, ["dez_div"]],
         ["8 Dezimalzahlen dividieren", 124, ["dez_div"]], ["Training & Test", 129],

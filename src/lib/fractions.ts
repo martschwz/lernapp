@@ -242,6 +242,14 @@ export const TYPES: TaskType[] = [
     return { prompt: `${fmt(f)} ${times ? "·" : ":"} ${k}`, question: "Berechne. Kürze das Ergebnis.", answer: { kind: "frac", value: r },
       steps: [times ? `[${f.n}·${k}/${f.d}] = [${f.n * k}/${f.d}]` : `[${f.n}/${f.d}·${k}] = [${f.n}/${f.d * k}]`, `= ${fmt(r)}`] };
   }),
+  T("mal_gemischt", "IV", "Gemischte Zahl mal ganze Zahl", "Gemischte Zahl erst in einen Bruch umwandeln (Ganze · Nenner + Zähler), dann den Zähler malnehmen, kürzen und wieder als gemischte Zahl schreiben. Oder: Ganze und Bruch einzeln malnehmen und addieren.", () => {
+    // wie auf Arbeitsblättern: Bruchteil darf ungekürzt sein, z. B. 9 · [4 6/9]
+    const d = pick([3, 4, 5, 6, 7, 8, 9, 10, 12]), n = rnd(1, d - 1), w = rnd(1, 9), k = rnd(2, 10);
+    const imp = F(w * d + n, d);
+    const r = mul(imp, F(k));
+    return { prompt: `${k} · [${w} ${n}/${d}]`, question: "Berechne. Schreibe das Ergebnis gekürzt, am besten als gemischte Zahl.", answer: { kind: "frac", value: r },
+      steps: [`[${w} ${n}/${d}] = [${w * d + n}/${d}]`, `${k} · [${w * d + n}/${d}] = [${k * (w * d + n)}/${d}]`, `= ${fmt(r, true)}`] };
+  }),
   T("mal", "IV", "Brüche multiplizieren", "Zähler mal Zähler, Nenner mal Nenner. Tipp: vorher über Kreuz kürzen.", () => {
     const a = properFrac([2, 3, 4, 5, 6, 7, 8, 9, 10, 12]), b = properFrac([2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
     const r = mul(a, b);

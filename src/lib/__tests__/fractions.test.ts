@@ -70,3 +70,20 @@ describe("Alle Aufgabentypen", () => {
     }
   });
 });
+
+describe("Gemischte Zahl mal ganze Zahl", () => {
+  it("4 · 3 3/7 = 13 5/7 (auch als 96/7), ungekürzt gilt nicht", () => {
+    const ans = { kind: "frac" as const, value: F(96, 7) };
+    expect(checkFrac(inp({ whole: "13", num: "5", den: "7" }), ans)).toBe("right");
+    expect(checkFrac(inp({ num: "96", den: "7" }), ans)).toBe("right");
+    expect(checkFrac(inp({ whole: "12", num: "12", den: "7" }), ans)).toBe("unreduced");
+  });
+  it("Lösungsweg rechnet richtig", () => {
+    for (let i = 0; i < 200; i++) {
+      const t = TYPES.find((x) => x.id === "mal_gemischt")!.make();
+      const [, k, w, n, d] = t.prompt.match(/^(\d+) · \[(\d+) (\d+)\/(\d+)\]$/)!.map(Number);
+      const a = t.answer as { kind: "frac"; value: { n: number; d: number } };
+      expect(a.value.n * d).toBe(k * (w * d + n) * a.value.d);
+    }
+  });
+});
