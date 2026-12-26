@@ -6,7 +6,8 @@ import { isDue, shuffle } from "../lib/srs";
 import { allKeys, itemFromKey } from "../lib/math";
 import { doneStations, markStationDone, planToday, todayAmounts, todayUnit, type Station } from "../lib/today";
 import { gradeEstimate, stationsForExam } from "../lib/exams";
-import { Quiz, type QuizItem, type QuizResult } from "../components/Quiz";
+import { Quiz, type QuizItem, type QuizMode, type QuizResult } from "../components/Quiz";
+import { Seg } from "../components/ui";
 import { vocabItem } from "./Vocab";
 import { pickVerbs, VerbQuiz } from "./Verbs";
 import { buildFracTasks, FracQuiz } from "./Fractions";
@@ -46,6 +47,14 @@ export function Today({ profile, onHome, examId, startId }: { profile: Profile; 
   const [results, setResults] = useState<Record<string, QuizResult>>({});
   const [between, setBetween] = useState<Station | null>(null);
   const kid = isKid(profile.grade);
+  // Abfrageart für Vokabeln (Eintippen, Auswahl, Karteikarte), pro Profil gemerkt
+  const modeKey = `lernapp.vocabMode.${profile.id}`;
+  const [vocabMode, setVocabModeState] = useState<QuizMode>(() => {
+    const m = localStorage.getItem(modeKey);
+    return m === "type" || m === "mc" || m === "card" ? m : kid ? "card" : "type";
+  });
+  const setVocabMode = (m: QuizMode) => { setVocabModeState(m); localStorage.setItem(modeKey, m); };
+  const hasVocab = plan.stations.some((x) => x.kind === "vocab" || (x.kind === "examVocab" && !x.probe));
   const open = plan.stations.filter((x) => !done.includes(x.id));
   const total = Object.values(results).reduce((a, r) => ({ right: a.right + r.right, wrong: a.wrong + r.wrong }), { right: 0, wrong: 0 });
 
@@ -62,12 +71,12 @@ export function Today({ profile, onHome, examId, startId }: { profile: Profile; 
       const all = cardsOf(getState(), profile.id);
       const ids = new Set(st.cardIds);
       const pick = all.filter((c) => ids.has(c.card.id));
-      setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all.filter((x) => x.lang.id === c.lang.id))), mode: kid && !pick.some((c) => isDictLang(c.lang)) ? "card" : "type",
+      setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all.filter((x) => x.lang.id === c.lang.id))), mode: pick.some((c) => isDictLang(c.lang)) || st.probe ? "type" : vocabMode,
         log: { subject: pick[0]?.lang.name ?? "Vokabeln", topic: st.probe ? `Probetest: ${st.title}` : `Klassenarbeit: ${st.title}` } });
     } else if (st.kind === "vocab") {
       const all = cardsOf(getState(), profile.id, { languageId: st.languageId });
       const pick = shuffle(all.filter((c) => isDue(c.p) && todayUnit(profile, c.unit.id))).sort((a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0)).slice(0, st.count);
-      setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all)), mode: kid && !pick.some((c) => isDictLang(c.lang)) ? "card" : "type",
+      setRun({ st, kind: "quiz", items: shuffle(pick).map((c) => vocabItem(c, all)), mode: pick.some((c) => isDictLang(c.lang)) ? "type" : vocabMode,
         log: { subject: all[0]?.lang.name ?? "Vokabeln", topic: "Heute lernen" } });
     } else if (st.kind === "knowledge") {
       // Probetest als Auswahl (wie in der Arbeit ohne Hilfe), sonst Karteikarte
@@ -180,6 +189,12 @@ export function Today({ profile, onHome, examId, startId }: { profile: Profile; 
             );
           })}
         </ol>
+        {hasVocab && (
+          <div className="grid" style={{ gap: 4 }}>
+            <span className="small muted">Vokabeln abfragen als</span>
+            <Seg value={vocabMode} options={[["type", "Eintippen"], ["mc", "Auswahl"], ["card", "Karteikarte"]]} onChange={setVocabMode} />
+          </div>
+        )}
         {open.length > 0 && <button className="btn primary big" onClick={() => begin(open[0])}>{open.length === plan.stations.length ? "Los geht's" : "Weitermachen"}</button>}
         {plan.hints.map((h) => <p key={h} className="small muted" style={{ margin: 0 }}>{h}</p>)}
       </section>
